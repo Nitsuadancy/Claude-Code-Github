@@ -58,7 +58,16 @@ export function IntroVideo({
       }
       onPress={tap}
       style={[styles.wrap, style]}>
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+      {/* Always plays in its box: iPhone browsers otherwise jump to full screen when it starts. */}
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        nativeControls={false}
+        playsInline
+        fullscreenOptions={{ enable: false }}
+        allowsPictureInPicture={false}
+      />
       <View style={styles.label} pointerEvents="none">
         <Text style={styles.labelText}>Meet {chefName}</Text>
       </View>
