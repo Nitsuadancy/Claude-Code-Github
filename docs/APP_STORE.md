@@ -8,7 +8,7 @@ Everything App Store Connect asks for, ready to paste. Character limits are in b
 |---|---|---|
 | Apple Developer Program ($99/year) | Austin | Needed to create the app in App Store Connect and upload builds. |
 | Website live at eatmanna.app | Austin + Claude | Apple requires a privacy policy and a support URL. Both pages are in the app's web build; it just needs hosting ([GO_LIVE.md](GO_LIVE.md), step 2). |
-| Contact email | Austin | Replaces `LEGAL_CONTACT` in `src/data/legal.ts` and goes in the listing. |
+| Contact email | Done | support@eatmanna.app (`LEGAL_CONTACT` in `src/data/legal.ts`); use it in the listing too. |
 | Live backend (Supabase) and payments (Stripe) | Austin | Built; needs the accounts and the steps in [GO_LIVE.md](GO_LIVE.md). Apple rejects apps whose main flow doesn't work. |
 | Reviewer demo account | Claude, once the backend is live | A phone number with a fixed code, plus a demo kitchen, so Apple can test both sides. |
 | Fresh screenshots | Claude | Recapture once payments are live, so the cart no longer shows "Payments aren't connected yet". |

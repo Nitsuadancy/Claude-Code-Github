@@ -8,8 +8,12 @@ import { FOUNDING_PRO_FREE_MONTHS, PRO_PRICE_LABEL } from '@/lib/pro';
  * review both, and the contact email and company details must be filled in.
  */
 
-/** Manna's support and legal inbox. Someone must read it every day. */
-export const LEGAL_CONTACT = 'hello@eatmanna.app';
+/**
+ * Where customers and cooks write to Manna: the Help & support page, the
+ * terms and the privacy policy. An alias of the team inbox; someone must read
+ * it every day.
+ */
+export const LEGAL_CONTACT = 'support@eatmanna.app';
 
 export interface LegalSection {
   heading: string;
