@@ -8,7 +8,7 @@
     "scheme": "manna",
     "userInterfaceStyle": "dark",
     "ios": {
-      "bundleIdentifier": "com.mannaapp.manna",
+      "bundleIdentifier": "app.eatmanna",
       "supportsTablet": false,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Manna uses your photos so you can add pictures of your kitchen and your food.",
@@ -17,7 +17,10 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "associatedDomains": [
+        "applinks:eatmanna.app"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -27,10 +30,37 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.mannaapp.manna",
+      "package": "app.eatmanna",
       "blockedPermissions": [
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "eatmanna.app",
+              "pathPrefix": "/restaurant"
+            },
+            {
+              "scheme": "https",
+              "host": "eatmanna.app",
+              "pathPrefix": "/drop"
+            },
+            {
+              "scheme": "https",
+              "host": "eatmanna.app",
+              "pathPrefix": "/choose-role"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {

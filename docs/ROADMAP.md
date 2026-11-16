@@ -132,7 +132,7 @@ Available at launch. See [PRO.md](PRO.md).
 - [x] Stripe Billing on the web and the webhook that sets the plan (see [PRO.md](PRO.md))
 - [x] Push notifications for alerts and custom order replies
 - [ ] Gift cards (check Florida gift card rules first)
-- [ ] Custom storefront link (`manna.app/susies`) once the domain is set up
+- [ ] Short storefront links (`eatmanna.app/susies`) instead of the kitchen id
 
 **Promoted spots**
 

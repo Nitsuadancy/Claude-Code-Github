@@ -186,7 +186,7 @@ describe('menu sections', () => {
 
   it('builds a share message with a link', () => {
     const { message, url } = kitchenShareMessage('Susie’s Sweets', 'Mrs. Susie', 'sample_susies_sweets');
-    expect(url).toBe('manna://restaurant/sample_susies_sweets');
+    expect(url).toBe('https://eatmanna.app/restaurant/sample_susies_sweets');
     expect(message).toContain('Susie’s Sweets by Mrs. Susie');
   });
 });

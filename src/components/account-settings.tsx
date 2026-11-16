@@ -106,16 +106,7 @@ export function AccountSettings({ showIdentity = true }: { showIdentity?: boolea
       ) : null}
 
       <View style={styles.list}>
-        <Row
-          icon="lifebuoy"
-          label="Help & support"
-          onPress={() =>
-            notify(
-              'Help & support',
-              'For help with an order, open it from Orders and tap “Need help with this order?”. Email support opens with the public launch.',
-            )
-          }
-        />
+        <Row icon="lifebuoy" label="Help & support" onPress={() => router.push('/support')} />
         <View style={styles.rowDivider} />
         <Row
           icon="file-document-outline"

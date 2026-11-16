@@ -87,8 +87,29 @@ npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.sup
 npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --environment production --environment preview --visibility plaintext
 ```
 
-Before the first build, replace `com.mannaapp.manna` in `app.json` with the company's
-own identifier (it can't change after the app is published).
+The app's permanent id is `app.eatmanna` (from the eatmanna.app domain), set in `app.json` for
+iPhone and Android. It can't change once the app is published.
+
+**The website.** eatmanna.app is the app's web build: kitchen pages people open from shared links,
+the privacy policy and terms, the support page Apple asks for, and the pages Stripe returns to.
+Host it with EAS Hosting:
+
+```bash
+npx eas-cli deploy --prod          # after npm run build:web
+```
+
+Then connect the domain in the EAS dashboard (Hosting → Custom domain) and add the DNS records
+it shows at your domain registrar. Open a kitchen link after the first deploy to check it loads.
+
+**Links that open the app.** Shared kitchen links (`eatmanna.app/restaurant/...`) open the app
+for people who have it, once two small files are on the site:
+
+- `public/.well-known/apple-app-site-association` with `{"applinks":{"details":[{"appIDs":["<Apple Team ID>.app.eatmanna"],"components":[{"/":"/restaurant/*"},{"/":"/drop/*"},{"/":"/choose-role"}]}]}}`.
+  The Team ID is in your Apple Developer account under Membership.
+- `public/.well-known/assetlinks.json` for Android, with the app's signing fingerprint from
+  `npx eas-cli credentials`. Google's Statement List Generator writes the file for you.
+
+Until then, the links open the kitchen in the browser, which is fine for the beta.
 
 Stripe and notifications need native code, so test with a development build, not Expo Go:
 `npx eas-cli build --profile development --platform ios` (and `android`). The demo still
@@ -109,7 +130,7 @@ In the Stripe dashboard, in **test mode** first:
      `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
    - **Connected accounts:** `account.updated`.
    Copy each endpoint's signing secret.
-5. **Apple Pay (optional):** create a merchant id (`merchant.com.yourcompany.manna`) in your Apple
+5. **Apple Pay (optional):** create a merchant id (`merchant.app.eatmanna`) in your Apple
    Developer account, follow Stripe's steps to upload its certificate, put the id in `app.json`
    (`@stripe/stripe-react-native` → `merchantIdentifier`) and in `EXPO_PUBLIC_APPLE_MERCHANT_ID`.
 
@@ -132,7 +153,7 @@ npx supabase secrets set \
   STRIPE_CONNECT_WEBHOOK_SECRET=whsec_... \
   STRIPE_PRICE_MONTHLY=price_... \
   STRIPE_PRICE_YEARLY=price_... \
-  SITE_URL=https://yourdomain.com \
+  SITE_URL=https://eatmanna.app \
   NOTIFY_WEBHOOK_SECRET=<a long random string> \
   EXPO_ACCESS_TOKEN=<optional: an Expo access token with push security turned on> \
   TWILIO_ACCOUNT_SID=<optional> TWILIO_AUTH_TOKEN=<optional> TWILIO_FROM_NUMBER=<optional: +1...>

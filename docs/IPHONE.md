@@ -7,7 +7,7 @@ they're in the App Store. Expo builds the app on its own servers, so you don't n
 
 | Account | Cost | Where | Notes |
 |---|---|---|---|
-| Apple Developer Program | $99 a year | developer.apple.com/programs/enroll | Enroll as an **organization** (Manna Co.) so the App Store shows the company as the seller. That needs a free D-U-N-S number, which can take one to two weeks. Enrolling as an individual takes a day or two, but shows your personal name. |
+| Apple Developer Program | $99 a year | developer.apple.com/programs/enroll | Enroll as an **organization**, under the LLC's exact legal name, so the App Store shows the company as the seller. That needs a free D-U-N-S number, which can take one to two weeks. Enrolling as an individual takes a day or two, but shows your personal name. |
 | Expo | Free | expo.dev/signup | Builds the app in the cloud. |
 | TestFlight | Free | App Store on your iPhone | Installs test builds. |
 
@@ -46,8 +46,8 @@ TestFlight with an **Update** button.
 
 ## Settings already in the project
 
-- App ID: `com.mannaapp.manna` (in `app.json`). It can't change after the first App Store upload,
-  so change it now if you want a different one.
+- App ID: `app.eatmanna` (in `app.json`), from the eatmanna.app domain. It can't change after the
+  first App Store upload.
 - Version numbers go up automatically with each build (`eas.json`).
 - The app declares that it uses only standard encryption (HTTPS), so TestFlight doesn't ask
   about export compliance each time.

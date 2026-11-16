@@ -69,7 +69,7 @@ export function kitchensInvitedBy<T extends Pick<Restaurant, 'referredBy' | 'sta
 
 /** What a cook sends to invite another cook. */
 export function cookReferralMessage(kitchenName: string, code: string): string {
-  return `I sell my food on Manna, and you should too: a free storefront, orders paid upfront, pickup at your door. Download Manna, choose “I cook”, and enter my code ${code} when you set up. When your kitchen opens, we both get a month with no Manna fee. – ${kitchenName}`;
+  return `I sell my food on Manna, and you should too: a free storefront, orders paid upfront, pickup at your door. Download Manna, choose “Culinary Entrepreneur”, and enter my code ${code} when you set up. When your kitchen opens, we both get a month with no Manna fee. – ${kitchenName}`;
 }
 
 /** "No Manna fee until Mar 3" */

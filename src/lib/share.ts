@@ -17,16 +17,12 @@ export async function shareKitchen(restaurant: Restaurant): Promise<void> {
   }
 }
 
-/**
- * Invite a home cook to open a kitchen. There's no web link until the domain
- * is set up, so the message says how to find the app; the manna:// link opens
- * it for people who already have it.
- */
+/** Invite a home cook to open a kitchen; the link opens the cook sign-up in the app or on the web. */
 export function cookInviteMessage(area: string): { message: string; url: string } {
   const url = `${SHARE_BASE_URL}choose-role`;
   return {
     url,
-    message: `I’d order your cooking in a heartbeat. Manna is an app where home cooks in ${area} sell to neighbors and followers: a free storefront, orders paid upfront, pickup at your door. Download Manna and choose “I cook” to open your kitchen.`,
+    message: `I’d order your cooking in a heartbeat. Manna is an app where home cooks in ${area} sell to neighbors and followers: a free storefront, orders paid upfront, pickup at your door. Download Manna and choose “Culinary Entrepreneur” to open your kitchen.`,
   };
 }
 

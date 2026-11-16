@@ -17,7 +17,7 @@ Live Activities need a separate iPhone extension, which Expo builds with `expo-w
 1. Install with the SDK-matched version: `npx expo install expo-widgets`. This also brings in `@expo/ui`.
 2. Add the plugin to `app.json`:
    ```json
-   ["expo-widgets", { "groupIdentifier": "group.com.mannaapp.manna" }]
+   ["expo-widgets", { "groupIdentifier": "group.app.eatmanna" }]
    ```
    The App Group must exist on the Apple Developer account. EAS can register it when it syncs capabilities.
 3. Create `src/widgets/order-activity.tsx`:

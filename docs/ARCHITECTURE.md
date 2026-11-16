@@ -115,6 +115,5 @@ service-role key are **only** Supabase function secrets ([GO_LIVE.md](GO_LIVE.md
   Configure the host to serve `+not-found.html` (with status 404) for unknown
   paths, so mistyped links show Manna's own "Off the menu" page.
 
-Before the first store build, replace the placeholder app identifiers
-`com.mannaapp.manna` in `app.json` with one based on a domain the company owns, for
-example `com.yourcompany.manna`. They can't be changed after the app is published.
+The app identifier is `app.eatmanna` on both stores, from the company's domain. It can't be
+changed after the app is published.

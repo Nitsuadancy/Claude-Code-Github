@@ -58,11 +58,15 @@ export function groupMenu(menu: MenuItem[], signatureItemId?: string): MenuGroup
   return groups;
 }
 
+/** Manna's website. Its pages are the app's web build. */
+export const SITE = 'https://eatmanna.app';
+
 /**
- * Opens the kitchen in the Manna app (the "manna" scheme in app.json).
- * Before launch, switch to a https:// universal link on a domain the company owns.
+ * Shared links point at the website: they work in Instagram, texts and QR
+ * codes, open the kitchen in the app for people who have it (universal links,
+ * set in app.json) and in the browser for everyone else.
  */
-export const SHARE_BASE_URL = 'manna://';
+export const SHARE_BASE_URL = `${SITE}/`;
 
 /** Text and link for sharing a kitchen. */
 export function kitchenShareMessage(name: string, chefName: string, id: string): { message: string; url: string } {

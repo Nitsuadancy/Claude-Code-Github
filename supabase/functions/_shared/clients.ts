@@ -30,4 +30,4 @@ export async function requireUser(req: Request): Promise<{ id: string; phone?: s
 }
 
 /** Where Stripe sends people back after onboarding or checkout. */
-export const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://example.com';
+export const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://eatmanna.app';

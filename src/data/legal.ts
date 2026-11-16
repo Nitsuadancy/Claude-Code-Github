@@ -8,8 +8,8 @@ import { FOUNDING_PRO_FREE_MONTHS, PRO_PRICE_LABEL } from '@/lib/pro';
  * review both, and the contact email and company details must be filled in.
  */
 
-/** Replace before launch with a real, monitored address. */
-export const LEGAL_CONTACT = '[contact email to be added before launch]';
+/** Manna's support and legal inbox. Someone must read it every day. */
+export const LEGAL_CONTACT = 'hello@eatmanna.app';
 
 export interface LegalSection {
   heading: string;
