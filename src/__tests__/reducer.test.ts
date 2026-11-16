@@ -13,17 +13,40 @@ function signedIn(role: 'foodie' | 'chef'): AppState {
 }
 
 describe('onboarding routing', () => {
-  it('moves through welcome, role, login and profile', () => {
+  it('lets customers browse from their ZIP and sign in when they order', () => {
     expect(homeRouteFor(hydrated, undefined)).toBe('/welcome');
     let s = reducer(hydrated, { type: 'completeWelcome' });
     expect(homeRouteFor(s, undefined)).toBe('/choose-role');
     s = reducer(s, { type: 'chooseRole', role: 'foodie' });
-    expect(homeRouteFor(s, undefined)).toBe('/login');
-    s = reducer(s, { type: 'signIn', userId: 'u1', phone: '+15555550100' });
-    expect(s.user?.role).toBe('foodie');
-    expect(homeRouteFor(s, undefined)).toBe('/about-you');
-    s = reducer(s, { type: 'updateProfile', changes: { name: 'Ada', email: 'ada@example.com' } });
+    expect(homeRouteFor(s, undefined)).toBe('/location');
+    s = reducer(s, { type: 'updateProfile', changes: { zip: '32804', neighborhood: '', dietary: ['vegan'], name: 'ignored' } });
+    expect(s.user).toBeNull();
+    expect(s.guest).toEqual({ zip: '32804', neighborhood: '', dietary: ['vegan'] });
     expect(homeRouteFor(s, undefined)).toBe('/foodie');
+    // A guest's cart, area and diet come along when they sign in to order.
+    s = { ...s, cart: { restaurantId: 'k1', lines: [{ itemId: 'm1', quantity: 2 }] } };
+    s = reducer(s, { type: 'signIn', userId: 'u1', phone: '+15555550100' });
+    expect(s.user).toMatchObject({ role: 'foodie', zip: '32804', dietary: ['vegan'] });
+    expect(s.guest).toBeNull();
+    expect(s.cart.lines).toHaveLength(1);
+    expect(homeRouteFor(s, undefined)).toBe('/about-you');
+    // Customers only need a name; email is optional.
+    s = reducer(s, { type: 'updateProfile', changes: { name: 'Ada' } });
+    expect(homeRouteFor(s, undefined)).toBe('/foodie');
+    // Signing out keeps their area for browsing.
+    s = reducer(s, { type: 'signOut' });
+    expect(s.guest?.zip).toBe('32804');
+  });
+
+  it('sends cooks to sign in, and asks them for an email', () => {
+    let s = reducer(hydrated, { type: 'completeWelcome' });
+    s = reducer(s, { type: 'chooseRole', role: 'chef' });
+    expect(homeRouteFor(s, undefined)).toBe('/login');
+    s = reducer(s, { type: 'signIn', userId: 'c1', phone: '+15555550111' });
+    s = reducer(s, { type: 'updateProfile', changes: { name: 'Susie' } });
+    expect(homeRouteFor(s, undefined)).toBe('/about-you');
+    s = reducer(s, { type: 'updateProfile', changes: { email: 'susie@example.com' } });
+    expect(homeRouteFor(s, undefined)).toBe('/chef/setup');
   });
 
   it('sends chefs to setup until their restaurant is live', () => {

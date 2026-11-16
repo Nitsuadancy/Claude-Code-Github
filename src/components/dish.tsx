@@ -16,26 +16,26 @@ import { Photo } from './photo';
 
 
 /**
- * Dietary marks as restaurant menus print them: small letter codes (V, VG,
- * GF…) in a fine gold outline, with full labels where there's room.
+ * Dietary marks in plain words ("Vegetarian · Gluten-free"), so nobody has
+ * to decode menu shorthand. With labels, each gets a small pill.
  */
 export function DietaryIcons({ tags, withLabels }: { tags: DietaryTag[]; withLabels?: boolean }) {
   const shown = DIETARY_TAGS.filter((t) => tags.includes(t.value));
   if (!shown.length) return null;
+  if (!withLabels) {
+    return (
+      <Text style={styles.codeBox} accessibilityLabel={shown.map((t) => t.label).join(', ')}>
+        {shown.map((t) => t.label).join(' · ')}
+      </Text>
+    );
+  }
   return (
     <View style={styles.dietRow} accessibilityLabel={shown.map((t) => t.label).join(', ')}>
-      {shown.map((t) =>
-        withLabels ? (
-          <View key={t.value} style={styles.dietPill}>
-            <Text style={styles.code}>{t.code}</Text>
-            <Text style={styles.dietText}>{t.label}</Text>
-          </View>
-        ) : (
-          <Text key={t.value} style={styles.codeBox}>
-            {t.code}
-          </Text>
-        ),
-      )}
+      {shown.map((t) => (
+        <View key={t.value} style={styles.dietPill}>
+          <Text style={styles.dietText}>{t.label}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   dietText: { fontFamily: fonts.medium, fontSize: 12, color: colors.text },
   code: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 0.6, color: colors.gold },
-  codeBox: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 0.4, color: colors.textMuted },
+  codeBox: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted },
   stock: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stockText: { fontFamily: fonts.medium, fontSize: 12, color: colors.gold },
   backdrop: { flex: 1, backgroundColor: colors.overlay },

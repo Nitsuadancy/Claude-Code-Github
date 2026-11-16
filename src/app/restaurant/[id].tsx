@@ -49,7 +49,8 @@ import { isBakeDayKitchen } from '@/lib/ordering';
 import { relativeDay } from '@/lib/reviews';
 import { availableSlots, formatSlot } from '@/lib/schedule';
 import { shareKitchen } from '@/lib/share';
-import { useDietProfile, useRestaurant, useReviews, useStore } from '@/state/store';
+import { useDietProfile, useRestaurant, useReviews, useStore, useViewer } from '@/state/store';
+import { useAccountGate } from '@/lib/use-account-gate';
 import { useAddToCart } from '@/state/use-add-to-cart';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { MenuItem } from '@/types';
@@ -74,8 +75,10 @@ export default function RestaurantDetail() {
   const diet = useDietProfile();
   const cart = useAddToCart();
   const kitchenAt = restaurant ? kitchenPlace(restaurant) : undefined;
-  const youAt = userPlace(state.user);
-  const drive = restaurant && state.user?.role === 'foodie' && kitchenAt ? driveBetween(youAt, kitchenAt) : null;
+  const viewer = useViewer();
+  const needAccount = useAccountGate();
+  const youAt = userPlace(viewer);
+  const drive = restaurant && viewer?.role === 'foodie' && kitchenAt ? driveBetween(youAt, kitchenAt) : null;
   const isPreview = preview === '1';
 
   if (!restaurant) {
@@ -93,7 +96,7 @@ export default function RestaurantDetail() {
   const bakeDays = bakeDayKitchen && restaurant.acceptingOrders ? openBakeDays(restaurant, now) : [];
   const slots = open || bakeDayKitchen ? [] : availableSlots(restaurant, now);
   // Closed kitchens still take pre-orders for their next opening.
-  const canOrder = (open || slots.length > 0) && !isPreview && state.user?.role === 'foodie';
+  const canOrder = (open || slots.length > 0) && !isPreview && viewer?.role === 'foodie';
   // Drop carts are their own order, picked up on the drop's day.
   const inThisCart = state.cart.restaurantId === restaurant.id && !state.cart.dropId;
   const drops = isPreview ? upcomingDrops(restaurant, now) : openDrops(restaurant, now);
@@ -358,10 +361,13 @@ export default function RestaurantDetail() {
                   })}
                 </View>
               ))}
-              {acceptsCustomOrders(restaurant, now) && !isPreview && state.user?.role === 'foodie' ? (
+              {acceptsCustomOrders(restaurant, now) && !isPreview && viewer?.role === 'foodie' ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/custom/new', params: { kitchen: restaurant.id } })}
+                  onPress={() => {
+                    if (needAccount('Sign in to ask for a custom order')) return;
+                    router.push({ pathname: '/custom/new', params: { kitchen: restaurant.id } });
+                  }}
                   style={({ pressed }) => [styles.custom, pressed && { opacity: 0.85 }]}>
                   <Icon name="cake" size={22} color={accent} />
                   <View style={{ flex: 1, gap: 2 }}>
@@ -502,6 +508,7 @@ export default function RestaurantDetail() {
             accessibilityRole="button"
             accessibilityLabel={favorite ? 'Remove from favorites' : 'Add to favorites'}
             onPress={() => {
+              if (needAccount('Sign in to save kitchens you love')) return;
               haptics.tap();
               dispatch({ type: 'toggleFavorite', restaurantId: restaurant.id });
             }}

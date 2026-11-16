@@ -15,6 +15,7 @@ import {
 import { BakeDaysEditor } from '@/components/bake-days-editor';
 import { ChefAvatar } from '@/components/chef';
 import { IntroVideo } from '@/components/intro-video';
+import { PageStrength } from '@/components/page-strength';
 import { OptionSheet } from '@/components/option-sheet';
 import { Photo } from '@/components/photo';
 import { RestaurantCard } from '@/components/restaurant-card';
@@ -212,14 +213,16 @@ export default function RestaurantInformation() {
                     ...draft,
                     name: draft.name.trim() || 'Your kitchen',
                     cuisine: draft.cuisine || 'Cuisine',
-                    chefName: draft.chefName || 'you',
+                    chefName: draft.chefName || 'Your name',
                     status: 'live',
                   }}
+                  monogram={draft.name.trim() ? undefined : 'M'}
                   favorite={false}
                   now={new Date()}
                   onPress={() => {}}
                   onToggleFavorite={() => {}}
                 />
+                <PageStrength restaurant={draft} here="/chef/setup/information" />
               </View>
               <SectionTitle style={{ marginTop: spacing.sm }}>Tell us about your kitchen</SectionTitle>
               <TextField

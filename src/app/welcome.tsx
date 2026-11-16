@@ -97,7 +97,7 @@ export default function Welcome() {
         </View>
         <GoldButton
           title={isLast ? 'Choose your experience' : 'Continue'}
-          variant={isLast ? 'primary' : 'outline'}
+          variant="primary"
           chevron
           onPress={next}
         />

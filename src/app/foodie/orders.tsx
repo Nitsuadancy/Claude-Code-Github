@@ -80,12 +80,21 @@ export default function Orders() {
           </Pressable>
         )}
         ListEmptyComponent={
-          <EmptyState
-            art="ticket"
-            title="No orders yet"
-            body="When you place an order, you can follow it here from the oven to pickup."
-            action={{ title: 'Find something delicious', onPress: () => router.navigate('/foodie') }}
-          />
+          state.user ? (
+            <EmptyState
+              art="ticket"
+              title="No orders yet"
+              body="When you place an order, you can follow it here from the oven to pickup."
+              action={{ title: 'Find something delicious', onPress: () => router.navigate('/foodie') }}
+            />
+          ) : (
+            <EmptyState
+              art="ticket"
+              title="Your orders live here"
+              body="Find something you love and order it. You’ll sign in with your phone number at checkout, and can follow it here from the oven to pickup."
+              action={{ title: 'Find something delicious', onPress: () => router.navigate('/foodie') }}
+            />
+          )
         }
       />
     </Screen>

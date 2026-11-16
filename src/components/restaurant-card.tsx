@@ -36,11 +36,14 @@ export function RestaurantCover({
   style,
   monogramSize = 64,
   size = 'card',
+  monogram,
 }: {
   restaurant: Restaurant;
   style?: StyleProp<ViewStyle>;
   monogramSize?: number;
   size?: PhotoSize;
+  /** The letter on the seal; the kitchen's initial by default. */
+  monogram?: string;
 }) {
   const cover = restaurant.coverUris[0];
   if (cover) {
@@ -50,7 +53,7 @@ export function RestaurantCover({
       </View>
     );
   }
-  const initial = restaurant.name.trim().charAt(0).toUpperCase() || 'M';
+  const initial = monogram ?? (restaurant.name.trim().charAt(0).toUpperCase() || 'M');
   return (
     <LinearGradient colors={['#1F1A12', '#0E0C09']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[style, styles.monogramWrap]}>
       {/* A quiet seal, like a monogram pressed into a menu card, until the chef adds photos. */}
@@ -77,12 +80,15 @@ export function RestaurantCard({
   onPress,
   onToggleFavorite,
   now,
+  monogram,
 }: {
   restaurant: Restaurant;
   favorite: boolean;
   onPress: () => void;
   onToggleFavorite: () => void;
   now: Date;
+  /** For the setup preview before the kitchen has a name. */
+  monogram?: string;
 }) {
   const next = isBakeDayKitchen(restaurant) && restaurant.acceptingOrders ? openBakeDays(restaurant, now)[0] : undefined;
   const closingSoon = next && new Date(next.closesAt).getTime() - now.getTime() < 24 * 3_600_000 ? next : undefined;
@@ -96,7 +102,7 @@ export function RestaurantCard({
         accessibilityLabel={`${restaurant.name}, ${restaurant.cuisine}, ${formatRating(restaurant, true)}, ${open ? 'open now' : 'closed'}`}
         onPress={onPress}>
         <View style={styles.coverWrap}>
-          <RestaurantCover restaurant={restaurant} style={styles.cover} />
+          <RestaurantCover restaurant={restaurant} style={styles.cover} monogram={monogram} />
         </View>
         <View style={styles.info}>
           <View style={styles.nameRow}>

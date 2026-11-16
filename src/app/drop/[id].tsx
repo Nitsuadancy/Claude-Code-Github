@@ -14,7 +14,7 @@ import { dropItems, findDrop, formatDropDeadline, formatDropPickup } from '@/lib
 import * as haptics from '@/lib/haptics';
 import { formatCents } from '@/lib/money';
 import { computeCartTotals } from '@/lib/pricing';
-import { useRestaurant, useStore } from '@/state/store';
+import { useRestaurant, useStore, useViewer } from '@/state/store';
 import { useAddToCart } from '@/state/use-add-to-cart';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -23,6 +23,7 @@ export default function DropScreen() {
   const { id, kitchen } = useLocalSearchParams<{ id: string; kitchen: string }>();
   const restaurant = useRestaurant(kitchen);
   const { state, dispatch } = useStore();
+  const viewer = useViewer();
   const cart = useAddToCart();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -39,7 +40,7 @@ export default function DropScreen() {
 
   const now = new Date();
   const open = new Date(drop.closesAt) > now && restaurant.acceptingOrders;
-  const canOrder = open && state.user?.role === 'foodie';
+  const canOrder = open && viewer?.role === 'foodie';
   const items = dropItems(restaurant.menu, drop);
   const accent = accentColor(restaurant.accent);
   const inThisCart = state.cart.restaurantId === restaurant.id && state.cart.dropId === drop.id;

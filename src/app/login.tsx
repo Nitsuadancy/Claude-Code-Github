@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -23,7 +23,12 @@ import {
 } from '@/components/ui';
 import { resetTo } from '@/lib/navigation';
 import { digitsOnly, formatUsPhone, isValidUsPhone, newId } from '@/lib/validation';
-import { saveProfile, sendCode as remoteSendCode, verifyCode as remoteVerifyCode } from '@/lib/remote/api';
+import {
+  loadProfile,
+  saveProfile,
+  sendCode as remoteSendCode,
+  verifyCode as remoteVerifyCode,
+} from '@/lib/remote/api';
 import { signInWithApple, signInWithGoogle, type SocialSignIn } from '@/lib/remote/social';
 import { parseProviders, signInProviders, type SocialProvider } from '@/lib/sign-in-options';
 import { isBackendConfigured, supabase } from '@/lib/supabase';
@@ -37,7 +42,9 @@ import { colors, fonts, radius, spacing } from '@/theme';
 export default function Login() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
+  // Set when a guest signs in to do something (order, save a kitchen): where to go back to, and why.
+  const { then, why } = useLocalSearchParams<{ then?: string; why?: string }>();
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<'phone' | 'code'>('phone');
@@ -45,6 +52,19 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const e164 = `+1${digitsOnly(phone)}`;
   const providers = signInProviders(parseProviders(process.env.EXPO_PUBLIC_SIGN_IN_WITH), Platform.OS, isBackendConfigured);
+
+  /** Signed in: back to what they were doing, after their name if Manna doesn't know it yet. */
+  const finish = async (userId: string, signedInPhone: string, extra: { name?: string; email?: string } = {}) => {
+    dispatch({ type: 'signIn', userId, phone: signedInPhone, ...extra });
+    if (!then) {
+      resetTo('/');
+      return;
+    }
+    let known = !!extra.name || (!!state.user?.name && !!signedInPhone && state.user.phone === signedInPhone);
+    if (supabase && !known) known = !!(await loadProfile(supabase, userId).catch(() => null))?.name;
+    if (known) router.replace(then as Href);
+    else router.replace({ pathname: '/about-you', params: { then } });
+  };
 
   const social = async (provider: SocialProvider) => {
     if (!supabase) return;
@@ -61,8 +81,7 @@ export default function Login() {
       setBusy(false);
     }
     if (!who) return;
-    dispatch({ type: 'signIn', userId: who.userId, phone: '', name: who.name, email: who.email });
-    resetTo('/');
+    await finish(who.userId, '', { name: who.name, email: who.email });
   };
 
   const sendCode = async () => {
@@ -102,8 +121,7 @@ export default function Login() {
         setBusy(false);
       }
     }
-    dispatch({ type: 'signIn', userId, phone: e164 });
-    resetTo('/');
+    await finish(userId, e164);
   };
 
   return (
@@ -114,7 +132,9 @@ export default function Login() {
         <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
           <View style={{ alignSelf: 'flex-start', paddingHorizontal: spacing.lg }}>
             <BackButton
-              onPress={() => (stage === 'code' ? setStage('phone') : resetTo('/choose-role'))}
+              onPress={() =>
+                stage === 'code' ? setStage('phone') : then ? router.back() : resetTo('/choose-role')
+              }
             />
           </View>
           <View style={styles.brand}>
@@ -126,6 +146,7 @@ export default function Login() {
           <View style={{ gap: spacing.xs }}>
             <Eyebrow>{stage === 'phone' ? 'Sign in or join' : 'Verify'}</Eyebrow>
             <Heading size={28}>{stage === 'phone' ? 'What’s your number?' : 'Check your messages'}</Heading>
+            {stage === 'phone' && why ? <Body muted>{why}. It takes a few seconds.</Body> : null}
           </View>
 
           {stage === 'phone' ? (

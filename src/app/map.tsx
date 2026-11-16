@@ -11,7 +11,7 @@ import { LANDMARK_LAKES, type LatLng, placeLabels, project, spread } from '@/lib
 import { driveBetween, nearbyKitchens, userPlace } from '@/lib/location';
 import { orderingLine } from '@/lib/ordering';
 import { canOrderFrom } from '@/lib/taste';
-import { useAllRestaurants, useStore } from '@/state/store';
+import { useAllRestaurants, useViewer } from '@/state/store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Restaurant } from '@/types';
 
@@ -21,12 +21,11 @@ import type { Restaurant } from '@/types';
  * dot is you. Drive times are rough estimates from neighborhood centers.
  */
 export default function KitchenMap() {
-  const { state } = useStore();
   const all = useAllRestaurants();
   const { width } = useWindowDimensions();
   const [now] = useState(() => new Date());
   const [selected, setSelected] = useState<string | null>(null);
-  const here = userPlace(state.user);
+  const here = userPlace(useViewer());
   const home = here.label;
   const homeCenter: LatLng = here;
 

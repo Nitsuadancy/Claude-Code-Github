@@ -14,6 +14,8 @@ import {
 import { loadHelpRequests } from '@/lib/remote/admin';
 import type { Db } from '@/lib/remote/api';
 import { codeFromRedirect, parseProviders, signInProviders } from '@/lib/sign-in-options';
+import { pageStrength } from '@/lib/setup';
+import { showKitchenRows } from '@/lib/for-you';
 
 const kitchen = (over: Partial<AdminKitchen> = {}): AdminKitchen => ({
   id: 'k1',
@@ -123,5 +125,31 @@ describe('sign-in options', () => {
   it('reads the one-time code Google sign-in returns with', () => {
     expect(codeFromRedirect('manna://auth-callback?code=abc%2D123&state=x')).toBe('abc-123');
     expect(codeFromRedirect('manna://auth-callback#error=access_denied')).toBeNull();
+  });
+});
+
+describe('cook page strength and home rows', () => {
+  it('fills as the cook adds the touches that make a page theirs', () => {
+    const bare = { coverUris: [], menu: [], chefBio: '', documents: [] } as unknown as Parameters<typeof pageStrength>[0];
+    expect(pageStrength(bare)).toMatchObject({ done: 0, total: 9, label: 'Just getting started' });
+    expect(pageStrength(bare).next?.key).toBe('cover');
+    const full = {
+      coverUris: ['a'],
+      menu: [{ photoUri: 'p' }],
+      chefBio: 'My grandmother taught me every one of these recipes in Macon.',
+      chefPhotoUri: 'me',
+      logoUri: 'l',
+      introVideoUri: 'v',
+      tagline: 'Small-batch, big flavor',
+      instagram: '@susies',
+      documents: [{ kind: 'home-kitchen-permit' }],
+    } as unknown as Parameters<typeof pageStrength>[0];
+    expect(pageStrength(full)).toMatchObject({ done: 9, label: 'Ready to impress', next: undefined });
+    expect(pageStrength({ ...full, introVideoUri: undefined, tagline: '' }).label).toBe('Looking good');
+  });
+
+  it('shows the extra kitchen rows only once an area has enough kitchens', () => {
+    expect(showKitchenRows(7)).toBe(false);
+    expect(showKitchenRows(10)).toBe(true);
   });
 });

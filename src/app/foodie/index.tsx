@@ -22,7 +22,7 @@ import { CATEGORIES } from '@/data/categories';
 import { DEFAULT_NEIGHBORHOOD } from '@/data/neighborhoods';
 import { collectionKitchens, COLLECTIONS } from '@/data/collections';
 import { buildActivity, unseenCount } from '@/lib/activity';
-import { pickForYou } from '@/lib/for-you';
+import { pickForYou, showKitchenRows } from '@/lib/for-you';
 import { hasDietProfile, kitchenFits } from '@/lib/diet';
 import { confirmAction, notify } from '@/lib/alert';
 import { allCuisineTags, type BrowseFilters, browseRestaurants, DEFAULT_FILTERS, type SortOption } from '@/lib/browse';
@@ -30,7 +30,8 @@ import * as haptics from '@/lib/haptics';
 import { orderingLine } from '@/lib/ordering';
 import { buildReorder, recentKitchenOrders, searchDishes } from '@/lib/insights';
 import { tasteFeed } from '@/lib/taste';
-import { useAllRestaurants, useDietProfile, useStore, useFollowedAlerts, useVisibleMessages } from '@/state/store';
+import { useAllRestaurants, useDietProfile, useStore, useFollowedAlerts, useVisibleMessages, useViewer } from '@/state/store';
+import { useAccountGate } from '@/lib/use-account-gate';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Order, Restaurant } from '@/types';
 import { Icon } from '@/components/icon';
@@ -43,18 +44,11 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'name', label: 'Name (A–Z)' },
 ];
 
+/** One short welcome, not a tour: the home screen explains itself. */
 const COACH_STEPS = [
   {
-    title: 'Explore by craving',
-    body: 'Tap a craft like Vegan or Late Night to see kitchens that specialize in it.',
-  },
-  {
-    title: 'Refine your search',
-    body: 'Sort, choose cuisines, or show only top-rated kitchens and offers with the filters above the list.',
-  },
-  {
-    title: 'Follow every order',
-    body: 'Your cart and live order status are always one tap away in the bar below.',
+    title: 'Welcome to the table',
+    body: 'Everything here is made in a home kitchen near you. Tap any kitchen to see what’s cooking.',
   },
 ];
 
@@ -78,11 +72,12 @@ function dateline(now: Date): string {
 
 export default function FoodieHome() {
   const { state, dispatch } = useStore();
+  const needAccount = useAccountGate();
   const list = useRef<FlatList<Restaurant>>(null);
   useScrollToTop(list);
   const everywhere = useAllRestaurants();
   // Pickup is local: the home screen shows kitchens within reach of the customer's ZIP or neighborhood.
-  const user = state.user;
+  const user = useViewer();
   const here = useMemo(() => userPlace(user), [user]);
   const restaurants = useMemo(() => {
     const near = new Set(nearbyKitchens(everywhere, here).map((k) => k.r.id));
@@ -164,6 +159,8 @@ export default function FoodieHome() {
     [restaurants, userId, state.orders, state.favoriteRestaurantIds, diet, neighborhood],
   );
   const founders = useMemo(() => restaurants.filter((r) => r.status === 'live' && r.founding), [restaurants]);
+  // With only a few kitchens nearby, these rows would repeat "All kitchens".
+  const kitchenRows = showKitchenRows(restaurants.filter((r) => r.status === 'live').length);
   const collections = useMemo(
     () =>
       COLLECTIONS.map((collection) => ({
@@ -242,17 +239,13 @@ export default function FoodieHome() {
       <View style={{ marginHorizontal: -spacing.lg }}>{masthead}</View>
       <NoKitchensNearby
         area={here.label}
-        zip={state.user?.zip}
+        zip={user?.zip}
         state={here.state}
-        joined={!!state.user?.zip && state.areaWaitlist.some((w) => w.zip === state.user?.zip)}
-        onJoin={() =>
-          state.user?.zip &&
-          dispatch({
-            type: 'joinAreaWaitlist',
-            zip: state.user.zip,
-            at: new Date().toISOString(),
-          })
-        }
+        joined={!!user?.zip && state.areaWaitlist.some((w) => w.zip === user?.zip)}
+        onJoin={() => {
+          if (!user?.zip || needAccount('Sign in so we can tell you when kitchens open near you')) return;
+          dispatch({ type: 'joinAreaWaitlist', zip: user.zip, at: new Date().toISOString() });
+        }}
         onSeeOrlando={() =>
           dispatch({
             type: 'updateProfile',
@@ -461,7 +454,7 @@ export default function FoodieHome() {
         </FadeIn>
       ) : null}
 
-      {!searching && forYou.length ? (
+      {!searching && kitchenRows && forYou.length ? (
         <FadeIn delay={90} style={{ gap: spacing.md }}>
           <SectionHeader title="For you" />
           <ScrollView
@@ -512,7 +505,7 @@ export default function FoodieHome() {
         </FadeIn>
       ) : null}
 
-      {!searching && founders.length ? (
+      {!searching && kitchenRows && founders.length ? (
         <FadeIn delay={110} style={{ gap: spacing.md }}>
           <SectionHeader title="Founding creators" eyebrow="The first kitchens on Manna" />
           <ScrollView
@@ -604,6 +597,7 @@ export default function FoodieHome() {
               now={now}
               favorite={state.favoriteRestaurantIds.includes(item.id)}
               onToggleFavorite={() => {
+                if (needAccount('Sign in to save kitchens you love')) return;
                 haptics.tap();
                 dispatch({ type: 'toggleFavorite', restaurantId: item.id });
               }}

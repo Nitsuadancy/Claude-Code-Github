@@ -44,7 +44,15 @@ export type PullScope = 'everything' | 'activity';
 /** Loads from the server. "activity" is the quick refresh after a change or a live update. */
 export async function pull(db: Db, getState: () => AppState, dispatch: Dispatch<Action>, scope: PullScope): Promise<void> {
   const userId = await api.currentUserId(db);
-  if (!userId) return;
+  if (!userId) {
+    // A guest browsing from their ZIP: just the kitchens near them (they're public).
+    const guest = getState().guest;
+    if (guest?.zip) {
+      const here = userPlace(guest);
+      dispatch({ type: 'syncFromServer', snapshot: { serverKitchens: await api.loadKitchensNear(db, here.lat, here.lng, photoUrl) } });
+    }
+    return;
+  }
   const orders = await withSignedPhotos(db, await api.loadOrders(db));
   const [messages, alerts, customRequests] = await Promise.all([
     api.loadMessages(db, orders),
@@ -96,8 +104,10 @@ async function send(db: Db, action: Action, before: AppState, dispatch: Dispatch
   const myKitchen = before.restaurants.find((r) => r.ownerId === userId);
   switch (action.type) {
     case 'updateProfile':
+      // A guest's area and diet stay on the phone until they sign in; a new area loads its kitchens.
+      if (!userId) return action.changes.zip ? 'everything' : null;
       await api.saveProfile(db, userId, action.changes);
-      return null;
+      return action.changes.zip ? 'everything' : null;
     case 'saveRestaurant':
       await api.saveMyKitchen(db, userId, action.restaurant, upload);
       return null;

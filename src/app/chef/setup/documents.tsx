@@ -60,7 +60,7 @@ export default function RestaurantDocuments() {
               {error}
             </Text>
           ) : null}
-          <GoldButton title="Save" chevron onPress={next} />
+          <GoldButton title="Next" chevron onPress={next} />
         </View>
       }>
       <SectionTitle style={{ marginTop: 0 }}>Keep it legit</SectionTitle>

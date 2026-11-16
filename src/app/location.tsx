@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+
+import { resetTo } from '@/lib/navigation';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -11,7 +13,7 @@ import * as haptics from '@/lib/haptics';
 import { distanceMiles } from '@/lib/location';
 import { digitsOnly } from '@/lib/validation';
 import { lookupZip, placeLabel } from '@/lib/zips';
-import { useStore } from '@/state/store';
+import { useStore, useViewer } from '@/state/store';
 import { colors, fonts, spacing } from '@/theme';
 
 /** Neighborhoods Manna has mapped within this many miles of a ZIP are offered as a finer choice. */
@@ -20,8 +22,11 @@ const NEIGHBORHOOD_MILES = 12;
 /** Where the customer picks up: a ZIP anywhere in the US, and a neighborhood in cities Manna has mapped. */
 export default function Location() {
   const { state, dispatch } = useStore();
-  const [zip, setZip] = useState(state.user?.zip ?? '');
-  const [hood, setHood] = useState(state.user?.zip ? state.user.neighborhood : '');
+  const viewer = useViewer();
+  // A new customer's first stop: their ZIP, then straight to the food.
+  const [firstVisit] = useState(() => !state.user && !state.guest?.zip);
+  const [zip, setZip] = useState(viewer?.zip ?? '');
+  const [hood, setHood] = useState(viewer?.zip ? viewer.neighborhood : '');
   const place = lookupZip(zip);
   const nearby = place
     ? ALL_NEIGHBORHOODS.filter((n) => {
@@ -40,15 +45,19 @@ export default function Location() {
         neighborhood: nearby.includes(hood) ? hood : '',
       },
     });
-    router.back();
+    if (firstVisit) resetTo('/foodie');
+    else router.back();
   };
 
   return (
     <FormScreen
-      title="Your area"
-      footer={<GoldButton title="Show kitchens near me" disabled={!place} onPress={save} />}>
+      title={firstVisit ? 'Where are you?' : 'Your area'}
+      onBack={firstVisit ? () => resetTo('/choose-role') : undefined}
+      footer={<GoldButton title="Show kitchens near me" chevron disabled={!place} onPress={save} />}>
       <Body muted>
-        Enter your ZIP code to see home kitchens near you. Pickup is local, so we show kitchens within about 25 miles.
+        {firstVisit
+          ? 'Your ZIP code is all we need to show you home kitchens nearby. Pickup is local, within about 25 miles.'
+          : 'Enter your ZIP code to see home kitchens near you. Pickup is local, so we show kitchens within about 25 miles.'}
       </Body>
       <TextField
         label="ZIP code"

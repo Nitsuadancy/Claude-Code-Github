@@ -43,7 +43,7 @@ export function NoKitchensNearby({
         {open
           ? `Cooks in ${stateName(state)} can open a kitchen today, so the first ones near you could be days away.`
           : soon
-            ? `Manna is opening in ${stateName(state)} soon, and cooks there can already set up their kitchens.`
+            ? `Home cooks in ${stateName(state)} can already set up their kitchens. Join the list and we’ll tell you when the first one opens near you.`
             : `We’re getting ready for ${state ? stateName(state) : 'your state'}, where home-food rules are a little different.`}
       </Text>
 

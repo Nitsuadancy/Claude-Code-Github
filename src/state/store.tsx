@@ -22,7 +22,7 @@ import { SAMPLE_REVIEWS } from '@/data/sample-reviews';
 import type { DietProfile } from '@/lib/diet';
 import { readKey, unreadCount } from '@/lib/order-chat';
 import { withReviews } from '@/lib/reviews';
-import type { KitchenAlert, OrderMessage, Restaurant, Review } from '@/types';
+import type { KitchenAlert, OrderMessage, Restaurant, Review, UserProfile } from '@/types';
 
 import {
   type Action,
@@ -31,6 +31,7 @@ import {
   type PersistedState,
   reducer,
   toPersisted,
+  viewerOf,
 } from './reducer';
 
 /**
@@ -126,6 +127,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [state.hydrated, signedInId, latest]);
 
+  // Backend on, browsing as a guest: load the kitchens near their ZIP.
+  const guestZip = state.guest?.zip;
+  useEffect(() => {
+    const db = supabase;
+    if (!db || !state.hydrated || signedInId || !guestZip) return;
+    pull(db, () => latest.state, localDispatch, 'everything').catch(() => undefined);
+  }, [state.hydrated, signedInId, guestZip, latest]);
+
   const value = useMemo(() => ({ state, dispatch }), [state, dispatch]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
@@ -189,11 +198,22 @@ export function useReviews(restaurantId: string | undefined): Review[] {
   );
 }
 
-/** The signed-in customer's diets and allergens to avoid. */
-export function useDietProfile(): DietProfile {
+/**
+ * Who is browsing: the signed-in person, or a guest customer (no id, just
+ * their area and diet). Use for location and diet; use state.user for
+ * anything that needs an account.
+ */
+export function useViewer(): UserProfile | null {
   const { state } = useStore();
-  const dietary = state.user?.dietary;
-  const avoid = state.user?.avoidAllergens;
+  const { user, guest } = state;
+  return useMemo(() => viewerOf({ user, guest }), [user, guest]);
+}
+
+/** The customer's diets and allergens to avoid (signed in or browsing). */
+export function useDietProfile(): DietProfile {
+  const viewer = useViewer();
+  const dietary = viewer?.dietary;
+  const avoid = viewer?.avoidAllergens;
   return useMemo(() => ({ dietary: dietary ?? [], avoid: avoid ?? [] }), [dietary, avoid]);
 }
 

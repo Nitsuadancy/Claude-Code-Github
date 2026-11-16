@@ -38,11 +38,13 @@ import { registerForPush } from '@/lib/push';
 import { CHECKOUT_PAYMENT_NOTE, payForOrder } from '@/lib/remote/pay';
 import { supabase } from '@/lib/supabase';
 import { useRestaurant, useServerRefresh, useStore } from '@/state/store';
+import { useAccountGate } from '@/lib/use-account-gate';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { Icon } from '@/components/icon';
 
 export default function Cart() {
   const { state, dispatch } = useStore();
+  const needAccount = useAccountGate();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroll);
   const restaurant = useRestaurant(state.cart.restaurantId ?? undefined);
@@ -120,7 +122,8 @@ export default function Cart() {
 
   const placeOrder = async () => {
     const user = state.user;
-    if (!user) return;
+    // Guests sign in here and come straight back to this cart.
+    if (needAccount('Sign in to place your order') || !user) return;
     if (state.cart.dropId && (!drop || new Date(drop.closesAt) <= new Date())) {
       notify('Drop closed', `Orders for this drop from ${restaurant.name} have closed.`);
       return;
@@ -213,7 +216,7 @@ export default function Cart() {
 
   return (
     <Screen edges={['top']}>
-      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + spacing.lg }]}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + 72 }]}>
         <View style={{ gap: spacing.xs }}>
           <Heading>Your order</Heading>
           <Pressable
@@ -301,24 +304,32 @@ export default function Cart() {
           <View style={{ gap: spacing.sm }}>
             <FieldLabel>Bake day</FieldLabel>
             {bakeDays.length ? (
-              <View style={{ gap: spacing.sm }}>
-                {bakeDays.map((b) => (
-                  <WhenOption
-                    key={b.pickupStart}
-                    icon="calendar-clock"
-                    title={formatBakeDay(b, now)}
-                    detail={formatCutoff(b, now)}
-                    closesAt={b.closesAt}
-                    selected={b.pickupStart === bakeDay?.pickupStart}
-                    disabled={false}
-                    onPress={() => setBakeDayStart(b.pickupStart)}
-                  />
-                ))}
-              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.dayChips}
+                style={{ marginHorizontal: -spacing.lg }}>
+                {bakeDays.map((b) => {
+                  const on = b.pickupStart === bakeDay?.pickupStart;
+                  return (
+                    <Pressable
+                      key={b.pickupStart}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${formatBakeDay(b, now)}. ${formatCutoff(b, now)}`}
+                      onPress={() => setBakeDayStart(b.pickupStart)}
+                      style={[styles.dayChip, on && styles.dayChipOn]}>
+                      <Text style={[styles.dayChipDate, on && { color: colors.ivory }]}>{bakeDayDate(b, now)}</Text>
+                      <Text style={styles.dayChipTime}>{formatBakeDay(b, now).split(' · ')[1]}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             ) : (
               <Body muted>No bake days are taking orders right now.</Body>
             )}
             <Text style={styles.tipNote}>
+              {bakeDay ? `${formatCutoff(bakeDay, now)}. ` : ''}
               {chefFirst} bakes in one batch for each bake day. Pick up any time in the window.
             </Text>
           </View>
@@ -431,6 +442,15 @@ export default function Cart() {
           }
         />
 
+        <Body muted style={styles.note}>
+          {CHECKOUT_PAYMENT_NOTE}
+        </Body>
+        <Pressable onPress={() => dispatch({ type: 'clearCart' })} style={{ alignSelf: 'center' }} hitSlop={8}>
+          <Text style={styles.clear}>Clear cart</Text>
+        </Pressable>
+      </ScrollView>
+      {/* The order button stays in reach while they pick a day, add a tip or a code. */}
+      <View style={styles.orderBar}>
         <GoldButton
           title={
             drop
@@ -444,13 +464,7 @@ export default function Cart() {
           loading={placing}
           onPress={() => void placeOrder()}
         />
-        <Body muted style={styles.note}>
-          {CHECKOUT_PAYMENT_NOTE}
-        </Body>
-        <Pressable onPress={() => dispatch({ type: 'clearCart' })} style={{ alignSelf: 'center' }} hitSlop={8}>
-          <Text style={styles.clear}>Clear cart</Text>
-        </Pressable>
-      </ScrollView>
+      </View>
       <OptionSheet
         visible={slotSheet}
         title="Pick up at"
@@ -501,6 +515,31 @@ function WhenOption({
 
 
 const styles = StyleSheet.create({
+  dayChips: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  dayChip: {
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    gap: 2,
+    minWidth: 112,
+  },
+  dayChipOn: { borderColor: colors.gold, backgroundColor: colors.goldTint },
+  dayChipDate: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  dayChipTime: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  // Runs down behind the tab bar, so nothing scrolls through the gap under the button.
+  orderBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: TAB_BAR_SPACE - spacing.lg,
+    backgroundColor: colors.bg,
+  },
   codeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   codeLink: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
   codeErr: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },

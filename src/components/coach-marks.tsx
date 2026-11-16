@@ -29,20 +29,26 @@ export function CoachMarks({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDone}>
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal>
-          <Eyebrow>
-            Tip {index + 1} of {steps.length}
-          </Eyebrow>
+          {steps.length > 1 ? (
+            <Eyebrow>
+              Tip {index + 1} of {steps.length}
+            </Eyebrow>
+          ) : null}
           <Heading size={24}>{step.title}</Heading>
           <Text style={styles.body}>{step.body}</Text>
-          <View style={styles.dots}>
-            {steps.map((s, i) => (
-              <View key={s.title} style={[styles.dot, i === index && styles.dotActive]} />
-            ))}
-          </View>
+          {steps.length > 1 ? (
+            <View style={styles.dots}>
+              {steps.map((s, i) => (
+                <View key={s.title} style={[styles.dot, i === index && styles.dotActive]} />
+              ))}
+            </View>
+          ) : null}
           <View style={styles.footer}>
-            <Pressable accessibilityRole="button" onPress={onDone} hitSlop={8} style={styles.skip}>
-              <Text style={styles.skipText}>Skip</Text>
-            </Pressable>
+            {steps.length > 1 ? (
+              <Pressable accessibilityRole="button" onPress={onDone} hitSlop={8} style={styles.skip}>
+                <Text style={styles.skipText}>Skip</Text>
+              </Pressable>
+            ) : null}
             <GoldButton
               title={last ? 'Start exploring' : 'Next'}
               fullWidth={false}

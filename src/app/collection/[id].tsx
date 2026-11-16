@@ -8,6 +8,7 @@ import { BackButton, Body, Eyebrow, GoldRule, Heading, Screen } from '@/componen
 import { collectionKitchens, COLLECTIONS } from '@/data/collections';
 import * as haptics from '@/lib/haptics';
 import { useAllRestaurants, useStore } from '@/state/store';
+import { useAccountGate } from '@/lib/use-account-gate';
 import { colors, spacing } from '@/theme';
 import { CraftIcon } from '@/components/craft-icon';
 import { EmptyState } from '@/components/empty-state';
@@ -16,6 +17,7 @@ import { EmptyState } from '@/components/empty-state';
 export default function CollectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, dispatch } = useStore();
+  const needAccount = useAccountGate();
   const restaurants = useAllRestaurants();
   const collection = COLLECTIONS.find((c) => c.id === id);
   const kitchens = useMemo(
@@ -63,6 +65,7 @@ export default function CollectionScreen() {
               now={now}
               favorite={state.favoriteRestaurantIds.includes(item.id)}
               onToggleFavorite={() => {
+                if (needAccount('Sign in to save kitchens you love')) return;
                 haptics.tap();
                 dispatch({ type: 'toggleFavorite', restaurantId: item.id });
               }}

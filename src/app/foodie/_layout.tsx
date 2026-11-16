@@ -8,7 +8,8 @@ import { colors } from '@/theme';
 
 export default function FoodieTabs() {
   const { state } = useStore();
-  if (!state.user) return <Redirect href="/" />;
+  // Signed in, or a customer browsing from their ZIP.
+  if (!state.user && !(state.pendingRole === 'foodie' && state.guest?.zip)) return <Redirect href="/" />;
 
   const cartCount = state.cart.lines.reduce((n, l) => n + l.quantity, 0);
   const activeOrders = state.orders.filter(

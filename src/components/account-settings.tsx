@@ -12,6 +12,38 @@ import { colors, fonts, radius, spacing } from '@/theme';
 import { GoldButton, Heading, type IconName, TextField, Wordmark } from './ui';
 import { Icon } from './icon';
 
+/** For a customer browsing before signing in: sign in, open a kitchen, help and the legal pages. */
+export function GuestSettings() {
+  const { dispatch } = useStore();
+  return (
+    <>
+      <View style={styles.list}>
+        <Row
+          icon="account-outline"
+          label="Sign in or join"
+          onPress={() => router.push({ pathname: '/login', params: { then: '/foodie/profile' } })}
+        />
+        <View style={styles.rowDivider} />
+        <Row
+          icon="chef-hat"
+          label="Become a Culinary Entrepreneur"
+          onPress={() => {
+            dispatch({ type: 'chooseRole', role: 'chef' });
+            resetTo('/login');
+          }}
+        />
+      </View>
+      <View style={styles.list}>
+        <Row icon="lifebuoy" label="Help & support" onPress={() => router.push('/support')} />
+        <View style={styles.rowDivider} />
+        <Row icon="file-document-outline" label="Terms of Service" onPress={() => router.push('/legal/terms')} />
+        <View style={styles.rowDivider} />
+        <Row icon="shield-lock-outline" label="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
+      </View>
+    </>
+  );
+}
+
 /** Profile editing plus role switching and sign out; shared by Foodie and Chef. */
 export function AccountSettings({ showIdentity = true }: { showIdentity?: boolean } = {}) {
   const { state, dispatch } = useStore();
@@ -30,7 +62,7 @@ export function AccountSettings({ showIdentity = true }: { showIdentity?: boolea
 
   const save = () => {
     if (!name.trim()) return setError('Name can’t be empty.');
-    if (!isValidEmail(email)) return setError('Please enter a valid email.');
+    if ((user.role === 'chef' || email.trim()) && !isValidEmail(email)) return setError('Please enter a valid email.');
     setError(null);
     dispatch({
       type: 'updateProfile',
@@ -79,7 +111,7 @@ export function AccountSettings({ showIdentity = true }: { showIdentity?: boolea
       <View style={{ gap: spacing.lg }}>
         <TextField label="Full name" icon="account-outline" value={name} onChangeText={setName} />
         <TextField
-          label="Email"
+          label={user.role === 'chef' ? 'Email' : 'Email (optional)'}
           icon="email-outline"
           keyboardType="email-address"
           autoCapitalize="none"

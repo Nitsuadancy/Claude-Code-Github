@@ -145,7 +145,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: 'Food safety and allergies',
       body: [
-        'Manna does not inspect kitchens or test food. Kitchens marked “Home kitchen · not inspected” have no food permit or license on file with Manna and may not be licensed or inspected by any authority. Kitchens marked “Licensed kitchen” have a permit or license that our team reviewed. A Verified badge means our team checked the cook’s ID and food handler certificate.',
+        'Manna does not inspect kitchens or test food. Kitchens marked “Home kitchen” have no food permit or license on file with Manna and may not be licensed or inspected by any authority. Kitchens marked “Licensed kitchen” have a permit or license that our team reviewed. A Verified badge means our team checked the cook’s ID and food handler certificate.',
         'You decide which kitchens to order from. Each kitchen lists its ingredients and allergens: always check them, and tell the cook about allergies in your order note.',
       ],
     },

@@ -13,9 +13,12 @@ export function kitchenKind(r: Pick<Restaurant, 'licensed'>): 'licensed' | 'home
   return r.licensed ? 'licensed' : 'home';
 }
 
-/** Short label for a kitchen page. */
+/**
+ * Short label for the top of a kitchen page. The full note (not licensed or
+ * inspected; the cook follows their food laws) is under the menu and in About.
+ */
 export function kitchenKindLabel(r: Pick<Restaurant, 'licensed'>): string {
-  return r.licensed ? 'Licensed kitchen' : 'Home kitchen · not inspected';
+  return r.licensed ? 'Licensed kitchen' : 'Home kitchen';
 }
 
 /** The line under every kitchen's menu, before the allergy reminder. */

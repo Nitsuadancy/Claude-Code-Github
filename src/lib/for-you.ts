@@ -54,3 +54,14 @@ export function pickForYou(
     .sort((a, b) => b.score - a.score || b.r.rating - a.r.rating);
   return ranked.slice(0, limit).map(({ r, reason }) => ({ restaurant: r, reason }));
 }
+
+/**
+ * Below this many live kitchens nearby, "For you" and "Founding creators"
+ * would mostly repeat the kitchens listed under "All kitchens", so home shows
+ * the list on its own. Common at launch in a new area.
+ */
+export const ROWS_MIN_KITCHENS = 10;
+
+export function showKitchenRows(liveNearby: number): boolean {
+  return liveNearby >= ROWS_MIN_KITCHENS;
+}

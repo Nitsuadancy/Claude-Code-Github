@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { allergenConflicts, conflictSentence, type DietProfile, dishFits } from '@/lib/diet';
 import { ALLERGENS, DIETARY_TAGS } from '@/lib/dietary';
-import { useStore } from '@/state/store';
+import { useStore, useViewer } from '@/state/store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Allergen, DietaryTag, MenuItem } from '@/types';
 
@@ -37,9 +37,10 @@ function toggle<T>(list: T[], value: T): T[] {
 
 /** Profile section where customers pick their diets and allergens. Saves on every tap. */
 export function DietPreferences() {
-  const { state, dispatch } = useStore();
-  const dietary = state.user?.dietary ?? [];
-  const avoid = state.user?.avoidAllergens ?? [];
+  const { dispatch } = useStore();
+  const viewer = useViewer();
+  const dietary = viewer?.dietary ?? [];
+  const avoid = viewer?.avoidAllergens ?? [];
   const set = (changes: { dietary?: DietaryTag[]; avoidAllergens?: Allergen[] }) =>
     dispatch({ type: 'updateProfile', changes });
 

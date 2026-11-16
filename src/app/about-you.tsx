@@ -1,3 +1,4 @@
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { spacing } from '@/theme';
 
 export default function AboutYou() {
   const { state, dispatch } = useStore();
+  const { then } = useLocalSearchParams<{ then?: string }>();
   const user = state.user;
   const cook = (user?.role ?? state.pendingRole) === 'chef';
   const [name, setName] = useState(user?.name ?? '');
@@ -22,7 +24,8 @@ export default function AboutYou() {
   const save = () => {
     const next: { name?: string; email?: string; zip?: string } = {};
     if (!name.trim()) next.name = 'Please enter your name.';
-    if (!isValidEmail(email)) next.email = 'Please enter a valid email.';
+    // Cooks need an email for payouts; customers can add one if they like.
+    if ((cook || email.trim()) && !isValidEmail(email)) next.email = 'Please enter a valid email.';
     // Customers give a ZIP so the home screen shows kitchens near them. Cooks set theirs with the kitchen.
     if (!cook && !zipPlace)
       next.zip = zip.length === 5 ? 'We couldn’t find that ZIP code.' : 'Enter your 5-digit ZIP code.';
@@ -36,7 +39,8 @@ export default function AboutYou() {
         ...(!cook && zipPlace && zipPlace.zip !== user?.zip ? { zip: zipPlace.zip, neighborhood: '' } : {}),
       },
     });
-    resetTo('/');
+    if (then) router.replace(then as Href);
+    else resetTo('/');
   };
 
   return (
@@ -54,7 +58,7 @@ export default function AboutYou() {
             <Body muted>
               {cook
                 ? 'Customers see your first name on your kitchen. We use your email for payouts and account updates.'
-                : 'Kitchens see your first name and last initial on your orders.'}
+                : 'Kitchens see your first name and last initial on your orders. That’s all we need.'}
             </Body>
           </View>
           <View style={{ gap: spacing.lg }}>
@@ -74,7 +78,7 @@ export default function AboutYou() {
               error={errors.name}
             />
             <TextField
-              label="Email"
+              label={cook ? 'Email' : 'Email (optional)'}
               placeholder="you@example.com"
               icon="email-outline"
               keyboardType="email-address"

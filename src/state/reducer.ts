@@ -48,6 +48,11 @@ export interface AppState {
   /** Role picked on "Choose your Experience", before the user has signed in. */
   pendingRole: Role | null;
   user: UserProfile | null;
+  /**
+   * A customer browsing before signing in: their area and diet. Moves onto
+   * their profile when they sign in (to order, save a kitchen…).
+   */
+  guest: GuestProfile | null;
   /** Restaurants created on this device. Sample restaurants are added by selectors. */
   restaurants: Restaurant[];
   cart: Cart;
@@ -103,12 +108,28 @@ export type PersistedState = Omit<AppState, 'hydrated'>;
 
 export const EMPTY_CART: Cart = { restaurantId: null, lines: [] };
 
+/** What a customer can set before signing in. */
+export type GuestProfile = Pick<UserProfile, 'neighborhood' | 'zip' | 'dietary' | 'avoidAllergens'>;
+
+const GUEST_FIELDS = ['neighborhood', 'zip', 'dietary', 'avoidAllergens'] as const;
+
+/**
+ * Who is browsing: the signed-in person, or a guest customer shown as a
+ * profile with no id (so screens that only read the area and diet work the same).
+ */
+export function viewerOf(state: Pick<AppState, 'user' | 'guest'>): UserProfile | null {
+  if (state.user) return state.user;
+  if (!state.guest) return null;
+  return { id: '', name: '', email: '', phone: '', role: 'foodie', ...state.guest, neighborhood: state.guest.neighborhood ?? '' };
+}
+
 export const INITIAL_STATE: AppState = {
   hydrated: false,
   hasSeenWelcome: false,
   hasSeenCoachMarks: false,
   pendingRole: null,
   user: null,
+  guest: null,
   restaurants: [],
   cart: EMPTY_CART,
   orders: [],
@@ -240,7 +261,9 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       return {
         ...state,
-        cart: EMPTY_CART,
+        // A guest's cart comes along (they signed in to check out); another account's doesn't.
+        cart: state.user ? EMPTY_CART : state.cart,
+        guest: null,
         user: {
           id: action.userId,
           phone: action.phone,
@@ -248,13 +271,21 @@ export function reducer(state: AppState, action: Action): AppState {
           email: action.email ?? '',
           role: state.pendingRole,
           neighborhood: '',
+          // What they set while browsing: area and diet.
+          ...(state.user ? {} : (state.guest ?? {})),
         },
       };
     }
 
-    case 'updateProfile':
-      if (!state.user) return state;
-      return { ...state, user: { ...state.user, ...action.changes } };
+    case 'updateProfile': {
+      if (state.user) return { ...state, user: { ...state.user, ...action.changes } };
+      // Browsing as a guest: only the area and diet can be set.
+      const changes: GuestProfile = { neighborhood: state.guest?.neighborhood ?? '' };
+      for (const key of GUEST_FIELDS) {
+        if (key in action.changes) Object.assign(changes, { [key]: action.changes[key] });
+      }
+      return { ...state, guest: { ...state.guest, ...changes } };
+    }
 
     case 'deleteAccount': {
       // Removes everything this person created on the device: profile, their
@@ -282,8 +313,14 @@ export function reducer(state: AppState, action: Action): AppState {
       };
     }
 
-    case 'signOut':
-      return { ...state, user: null, pendingRole: null, cart: EMPTY_CART };
+    case 'signOut': {
+      // Their area and diet stay, so browsing again doesn't start from scratch.
+      const u = state.user;
+      const guest: GuestProfile | null = u
+        ? { neighborhood: u.neighborhood, zip: u.zip, dietary: u.dietary, avoidAllergens: u.avoidAllergens }
+        : state.guest;
+      return { ...state, user: null, guest, pendingRole: null, cart: EMPTY_CART };
+    }
 
     case 'saveRestaurant': {
       const exists = state.restaurants.some((r) => r.id === action.restaurant.id);

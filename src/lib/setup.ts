@@ -130,3 +130,60 @@ export function blankRestaurant(user: UserProfile, id: string): Restaurant {
     pickupInstructions: '',
   };
 }
+
+/* ---------- Page strength: the touches that make a kitchen page feel like theirs ---------- */
+
+export interface PageTouch {
+  key: string;
+  label: string;
+  /** Why it's worth doing, in a line. */
+  why: string;
+  done: boolean;
+  /** The setup screen where it's done. */
+  route: '/chef/setup/information' | '/chef/setup/menu' | '/chef/setup/documents';
+}
+
+type StrengthKitchen = Pick<
+  Restaurant,
+  'coverUris' | 'menu' | 'chefBio' | 'chefPhotoUri' | 'logoUri' | 'introVideoUri' | 'tagline' | 'instagram' | 'documents'
+>;
+
+/** Everything a cook can add beyond the basics, most impactful first. */
+export function pageTouches(r: StrengthKitchen): PageTouch[] {
+  const info = '/chef/setup/information' as const;
+  return [
+    { key: 'cover', label: 'Cover photos', why: 'The first thing customers see.', done: r.coverUris.length > 0, route: info },
+    { key: 'dishes', label: 'Dish photos', why: 'Photos sell dishes.', done: r.menu.some((m) => !!m.photoUri), route: '/chef/setup/menu' },
+    { key: 'story', label: 'Your story', why: 'Where your recipes come from.', done: r.chefBio.trim().length >= 40, route: info },
+    { key: 'face', label: 'A photo of you', why: 'People buy from people.', done: !!r.chefPhotoUri, route: info },
+    { key: 'logo', label: 'Your logo', why: 'Your brand on every card.', done: !!r.logoUri, route: info },
+    { key: 'video', label: 'A 30-second hello', why: 'Say hi from your kitchen.', done: !!r.introVideoUri, route: info },
+    { key: 'tagline', label: 'A tagline', why: 'Your kitchen in one line.', done: !!r.tagline?.trim(), route: info },
+    { key: 'instagram', label: 'Your Instagram', why: 'Followers become customers.', done: !!r.instagram?.trim(), route: info },
+    {
+      key: 'permit',
+      label: 'A food permit or license',
+      why: 'Earns the Licensed label.',
+      done: r.documents.some((d) => d.kind === 'home-kitchen-permit'),
+      route: '/chef/setup/documents',
+    },
+  ];
+}
+
+export interface PageStrength {
+  done: number;
+  total: number;
+  /** "Just getting started", "Coming along", "Looking good", "Ready to impress". */
+  label: string;
+  /** The next touch to add, or undefined when the page is complete. */
+  next?: PageTouch;
+}
+
+export function pageStrength(r: StrengthKitchen): PageStrength {
+  const touches = pageTouches(r);
+  const done = touches.filter((t) => t.done).length;
+  const share = done / touches.length;
+  const label =
+    share === 1 ? 'Ready to impress' : share >= 0.67 ? 'Looking good' : share >= 0.34 ? 'Coming along' : 'Just getting started';
+  return { done, total: touches.length, label, next: touches.find((t) => !t.done) };
+}

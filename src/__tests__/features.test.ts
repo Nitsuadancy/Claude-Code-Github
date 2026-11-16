@@ -499,7 +499,7 @@ describe('open marketplace', () => {
     s = reducer({ ...INITIAL_STATE, user, restaurants: [attested] }, { type: 'publishRestaurant', restaurantId: 'mine' });
     expect(s.restaurants[0].status).toBe('live');
 
-    expect(kitchenKindLabel({ licensed: false })).toBe('Home kitchen · not inspected');
+    expect(kitchenKindLabel({ licensed: false })).toBe('Home kitchen');
     expect(kitchenKindLabel({ licensed: true })).toBe('Licensed kitchen');
 
     const twin = SAMPLE_RESTAURANTS[1];

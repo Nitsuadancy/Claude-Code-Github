@@ -10,6 +10,8 @@ import { OrderCard } from '@/components/order-card';
 import { BakeDayCard } from '@/components/bake-day-card';
 import { FirstOrders } from '@/components/first-orders';
 import { PayoutsCard } from '@/components/payouts-card';
+import { PageStrength } from '@/components/page-strength';
+import { pageStrength } from '@/lib/setup';
 import { registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { Photo } from '@/components/photo';
@@ -163,17 +165,20 @@ export default function ChefDashboard() {
           <View style={[styles.statusCard, live && { borderColor: colors.success }]}>
             <View style={[styles.statusDot, { backgroundColor: live ? colors.success : colors.textFaint }]} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.statusTitle}>
-                {!restaurant.acceptingOrders ? 'Paused' : inHours ? 'Open for orders' : 'Closed for now'}
-              </Text>
+              {/* The switch is "taking orders"; whether you're open right now is the line under it. */}
+              <Text style={styles.statusTitle}>{restaurant.acceptingOrders ? 'Taking orders' : 'Paused'}</Text>
               <Body muted style={{ fontSize: 13 }}>
-                {inHours && todaysHours
-                  ? `Today: ${formatTime(todaysHours.open)} – ${formatTime(todaysHours.close)}`
-                  : (nextOpening(restaurant, now) ?? 'Set your hours in Kitchen details')}
+                {!restaurant.acceptingOrders
+                  ? 'Turn on when you’re ready for orders again'
+                  : inHours && todaysHours
+                    ? `Open now · until ${formatTime(todaysHours.close)}`
+                    : nextOpening(restaurant, now)
+                      ? `Closed now · ${nextOpening(restaurant, now)}`
+                      : 'Set your hours in Kitchen details'}
               </Body>
             </View>
             <Toggle
-              accessibilityLabel="Accepting orders"
+              accessibilityLabel="Taking orders"
               value={restaurant.acceptingOrders}
               onValueChange={(accepting) =>
                 dispatch({ type: 'setAcceptingOrders', restaurantId: restaurant.id, accepting })
@@ -183,6 +188,8 @@ export default function ChefDashboard() {
         )}
 
         {state.user ? <PayoutsCard userId={state.user.id} /> : null}
+
+        {pageStrength(restaurant).next ? <PageStrength restaurant={restaurant} /> : null}
 
         {isNew ? (
           <FirstOrders steps={steps} onStep={onStep} />

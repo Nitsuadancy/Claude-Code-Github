@@ -1,18 +1,18 @@
-import { useScrollToTop } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { type ComponentRef, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AccountSettings } from '@/components/account-settings';
+import { AccountSettings, GuestSettings } from '@/components/account-settings';
 import { Passport } from '@/components/passport';
 import { DietPreferences } from '@/components/diet';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
-import { Heading, Screen } from '@/components/ui';
+import { GoldButton, Heading, Screen } from '@/components/ui';
 import { endedWithoutSale } from '@/lib/orders';
 import { marketFor } from '@/data/regions';
 import { nearbyKitchens, userPlace } from '@/lib/location';
 import { lookupZip } from '@/lib/zips';
 import { passportStamps } from '@/lib/passport';
-import { useAllRestaurants, useStore } from '@/state/store';
+import { useAllRestaurants, useStore, useViewer } from '@/state/store';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 export default function Profile() {
@@ -24,15 +24,16 @@ export default function Profile() {
   const kitchens = new Set(state.orders.filter((o) => o.customerId === userId).map((o) => o.restaurantId)).size;
   const reviews = state.reviews.filter((r) => r.customerId === userId).length;
   const restaurants = useAllRestaurants();
-  const here = userPlace(state.user);
+  const viewer = useViewer();
+  const here = userPlace(viewer);
   const stamps = passportStamps(state.orders, userId ?? '');
   // Every open kitchen within reach is a spot in the passport, plus any you've stamped elsewhere.
   const near = new Set(nearbyKitchens(restaurants, here).map((k) => k.r.id));
   const passportKitchens = restaurants.filter(
     (r) => r.status === 'live' && (near.has(r.id) || stamps.some((s) => s.restaurantId === r.id)),
   );
-  const city = state.user?.zip
-    ? (lookupZip(state.user.zip)?.city ?? here.label)
+  const city = viewer?.zip
+    ? (lookupZip(viewer.zip)?.city ?? here.label)
     : (marketFor(here.label)?.city ?? here.label);
   const initials = (state.user?.name ?? '')
     .split(' ')
@@ -58,9 +59,22 @@ export default function Profile() {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Heading size={28}>{state.user?.name || 'Your profile'}</Heading>
-              <Text style={styles.since}>{here.label} · Foodie</Text>
+              <Text style={styles.since}>{here.label} · {state.user ? 'Foodie' : 'Browsing'}</Text>
             </View>
           </View>
+          {!state.user ? (
+            <View style={styles.join}>
+              <Text style={styles.joinTitle}>Order in a few seconds</Text>
+              <Text style={styles.joinBody}>
+                Sign in with your phone number to order, save kitchens you love and collect passport stamps.
+              </Text>
+              <GoldButton
+                title="Sign in or join"
+                chevron
+                onPress={() => router.push({ pathname: '/login', params: { then: '/foodie/profile' } })}
+              />
+            </View>
+          ) : null}
           <View style={styles.stats}>
             <Stat value={orders} label={orders === 1 ? 'Order' : 'Orders'} />
             <Stat value={kitchens} label={kitchens === 1 ? 'Kitchen tried' : 'Kitchens tried'} />
@@ -69,7 +83,7 @@ export default function Profile() {
           </View>
           <Passport city={city} stamps={stamps} kitchens={passportKitchens} />
           <DietPreferences />
-          <AccountSettings showIdentity={false} />
+          {state.user ? <AccountSettings showIdentity={false} /> : <GuestSettings />}
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -88,6 +102,9 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  join: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
+  joinTitle: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
+  joinBody: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatar: {
     width: 64,

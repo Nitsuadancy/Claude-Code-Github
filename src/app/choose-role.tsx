@@ -52,7 +52,10 @@ export default function ChooseRole() {
       return;
     }
     dispatch({ type: 'chooseRole', role });
-    resetTo(state.user ? '/' : '/login');
+    // Customers browse first and sign in when they order; cooks sign in to set up their kitchen.
+    if (state.user) resetTo('/');
+    else if (role === 'foodie') resetTo(state.guest?.zip ? '/foodie' : '/location');
+    else resetTo('/login');
   };
 
   return (

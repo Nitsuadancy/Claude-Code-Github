@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
 import { RestaurantCard } from '@/components/restaurant-card';
+import { PageStrength } from '@/components/page-strength';
 import { Body, GoldButton, SectionTitle, TextLink } from '@/components/ui';
 import { isComingSoon, isOpenState, stateName } from '@/data/regions';
 import { resetTo } from '@/lib/navigation';
@@ -140,32 +141,7 @@ export default function Preview() {
       </Pressable>
 
       <SectionTitle>Make it shine</SectionTitle>
-      {[
-        { done: restaurant.chefBio.trim().length > 0, label: 'Share your story', route: '/chef/setup/information' as const },
-        { done: !!restaurant.chefPhotoUri, label: 'Add a photo of yourself', route: '/chef/setup/information' as const },
-        { done: restaurant.coverUris.length > 0, label: 'Add cover photos', route: '/chef/setup/information' as const },
-        { done: restaurant.menu.some((m) => m.photoUri), label: 'Add dish photos', route: '/chef/setup/menu' as const },
-        {
-          done: restaurant.documents.some((d) => d.kind === 'home-kitchen-permit'),
-          label: 'Add a food permit or license',
-          route: '/chef/setup/documents' as const,
-        },
-      ].map((tip) => (
-        <Pressable
-          key={tip.label}
-          accessibilityRole="button"
-          disabled={tip.done}
-          onPress={() => router.push(tip.route)}
-          style={styles.check}>
-          <Icon
-            name={tip.done ? 'check-circle' : 'star-four-points-outline'}
-            size={22}
-            color={tip.done ? colors.gold : colors.textMuted}
-          />
-          <Text style={[styles.checkText, { flex: 1 }]}>{tip.label}</Text>
-          {!tip.done ? <Text style={styles.optional}>Recommended</Text> : null}
-        </Pressable>
-      ))}
+      <PageStrength restaurant={restaurant} list />
 
       {isOpenState(restaurant.state) ? null : (
         <Body style={{ fontSize: 14 }}>
