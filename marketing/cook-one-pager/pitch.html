@@ -1,0 +1,72 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: H; font-weight: 400; src: url(../../node_modules/@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf); }
+@font-face { font-family: H; font-weight: 500; src: url(../../node_modules/@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf); }
+@font-face { font-family: H; font-weight: 600; src: url(../../node_modules/@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf); }
+@font-face { font-family: H; font-weight: 700; src: url(../../node_modules/@expo-google-fonts/hanken-grotesk/700Bold/HankenGrotesk_700Bold.ttf); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1080px; background: #0B0B0B; color: #ECE9E3; font-family: H, sans-serif; }
+.page { padding: 72px 80px 64px; }
+.logo { display: block; width: 300px; margin: -20px auto 0; }
+.eyebrow { text-align: center; color: #D4B26E; font-weight: 600; letter-spacing: 3px; font-size: 22px; text-transform: uppercase; margin-top: 8px; }
+h1 { text-align: center; font-weight: 600; font-size: 76px; line-height: 1.04; letter-spacing: -1.5px; color: #F7F4EE; margin-top: 22px; }
+.sub { text-align: center; font-size: 30px; line-height: 1.4; color: #9A968F; margin: 22px auto 0; max-width: 820px; }
+.rule { width: 64px; height: 2px; background: #D4B26E; margin: 40px auto; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.card { background: #161616; border-radius: 26px; padding: 30px 32px; }
+.card b { display: block; font-weight: 600; font-size: 30px; color: #F7F4EE; margin-bottom: 8px; }
+.card span { font-size: 23px; line-height: 1.4; color: #9A968F; }
+.founding { margin-top: 28px; border: 2px solid #D4B26E; border-radius: 28px; padding: 34px 38px; background: rgba(212,178,110,0.08); }
+.founding .tag { color: #D4B26E; font-weight: 700; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; }
+.founding h2 { font-weight: 600; font-size: 44px; color: #F7F4EE; margin-top: 10px; letter-spacing: -0.5px; }
+.founding p { font-size: 25px; line-height: 1.45; color: #CFCBC4; margin-top: 10px; }
+.math { margin-top: 28px; background: #161616; border-radius: 26px; padding: 30px 38px; }
+.math .row { display: flex; justify-content: space-between; font-size: 26px; padding: 8px 0; color: #9A968F; }
+.math .row.total { color: #F7F4EE; font-weight: 600; font-size: 32px; border-top: 1px solid #272726; margin-top: 8px; padding-top: 16px; }
+.math .note { font-size: 20px; color: #64625D; margin-top: 10px; }
+h3 { font-weight: 600; font-size: 34px; color: #F7F4EE; margin: 44px 0 18px; }
+.steps { display: grid; gap: 14px; }
+.step { display: flex; gap: 22px; align-items: flex-start; font-size: 25px; line-height: 1.4; color: #CFCBC4; }
+.step i { flex: none; width: 46px; height: 46px; border-radius: 23px; background: #D4B26E; color: #141109; font-style: normal; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+.need { font-size: 22px; color: #9A968F; margin-top: 22px; line-height: 1.45; }
+.cta { margin-top: 44px; text-align: center; }
+.cta .btn { display: inline-block; background: #F7F4EE; color: #0B0B0B; font-weight: 600; font-size: 32px; padding: 26px 56px; border-radius: 999px; }
+.cta .small { font-size: 23px; color: #9A968F; margin-top: 18px; }
+</style></head>
+<body><div class="page">
+  <img class="logo" src="../../assets/images/logo.png">
+  <div class="eyebrow">For home cooks · Orlando</div>
+  <h1>Your kitchen.<br>Your storefront.</h1>
+  <p class="sub">Sell what you already make to your neighbors and followers. Paid upfront, picked up at your door, on your schedule.</p>
+  <div class="rule"></div>
+  <div class="grid">
+    <div class="card"><b>Free to join</b><span>No monthly fee. Your own page, menu and link to share.</span></div>
+    <div class="card"><b>Paid upfront</b><span>Customers pay in the app when they order. No chasing Venmo.</span></div>
+    <div class="card"><b>Your rules</b><span>Your menu, your bake days, your hours, your daily limits.</span></div>
+    <div class="card"><b>Keep 95%</b><span>Plus 100% of every tip. Paid straight to your bank.</span></div>
+  </div>
+  <div class="founding">
+    <div class="tag">Founding kitchens · limited spots</div>
+    <h2>0% fee for your first 3 months</h2>
+    <p>The first kitchens on Manna keep every dollar for 3 months, get Manna Pro free (featured spots, drops, custom orders) and wear a Founding badge for good.</p>
+  </div>
+  <div class="math">
+    <div class="row"><span>Sell 20 pound cakes at $18</span><span>$360</span></div>
+    <div class="row"><span>Manna kitchen fee (5%)</span><span>−$18</span></div>
+    <div class="row total"><span>You keep</span><span>$342 + tips</span></div>
+    <div class="note">As a founding kitchen, you keep the full $360 for your first 3 months.</div>
+  </div>
+  <h3>Up and running in an evening</h3>
+  <div class="steps">
+    <div class="step"><i>1</i><div>Download Manna and choose “Culinary Entrepreneur”.</div></div>
+    <div class="step"><i>2</i><div>Add your story, photos and menu. Set your days and limits.</div></div>
+    <div class="step"><i>3</i><div>We check your ID and food handler card, usually within a day.</div></div>
+    <div class="step"><i>4</i><div>Share your link and Instagram Story card. Orders roll in.</div></div>
+  </div>
+  <p class="need">You’ll need a food handler certificate (about $10–15 online, an hour or two) and a photo ID. Florida’s cottage food law lets you sell many homemade foods from home.</p>
+  <div class="cta">
+    <div class="btn">Claim a founding spot</div>
+    <div class="small">hello@eatmanna.app · eatmanna.app</div>
+  </div>
+</div></body></html>
