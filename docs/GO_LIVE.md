@@ -16,7 +16,7 @@ setup and a week of testing with Stripe's test mode before real money moves.
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `.env` and EAS | Card checkout, the cook's "Set up payouts" card and Stripe billing for Pro |
 | `EXPO_PUBLIC_APPLE_MERCHANT_ID` (optional) | `.env`, EAS and `app.json` | Apple Pay in the card sheet |
 | `EXPO_PUBLIC_SIGN_IN_WITH` (optional) | `.env` and EAS | "Continue with Apple" and "Continue with Google" next to phone sign-in |
-| `extra.eas.projectId` | `app.json` (written by `eas init`) | Push notifications |
+| `extra.eas.projectId` | `app.json` (done: the `manna` project in the `manna` Expo organization) | Push notifications and builds |
 | `app_settings.payments_required` | Database | Kitchens only see paid orders, and only kitchens with payouts set up can take orders |
 | `launched_states` + `STATE_RULES[..].launched` | Database and `src/data/regions.ts` | Which states kitchens can open in (Florida today) |
 
@@ -82,7 +82,6 @@ Copy `.env.example` to `.env` and fill in the project URL and anon key (Supabase
 Project Settings → API). For cloud builds, add the same values to EAS:
 
 ```bash
-npx eas-cli init                      # links the project and writes extra.eas.projectId into app.json
 npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co --environment production --environment preview --visibility plaintext
 npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --environment production --environment preview --visibility plaintext
 ```
