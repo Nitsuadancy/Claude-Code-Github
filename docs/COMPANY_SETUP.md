@@ -11,10 +11,13 @@ Many cities have free help through SCORE or a Small Business Development Center 
       your state's business registry, the App Store and Google Play. Other companies
       already use "Manna" in food and delivery, so you may need a distinct name such as
       "Manna Kitchens" or a different brand. Do this before spending money on branding.
-- [ ] **Form an LLC** (or a corporation if you plan to raise venture money) in your state.
-- [ ] **Get an EIN** from the IRS. It's free and you apply online.
+- [x] **Form an LLC.** Done: **Manna Marketplace LLC**, Florida (the first choice, "Manna Co", was
+      too close to an existing name). Operates as "Manna": file the fictitious name on Sunbiz.
+- [ ] **EIN.** One was issued under the first name, "Manna Co". Keep it and send the IRS a signed
+      name-change letter with the Articles, then ask for a 147C letter under the new name
+      (Business & Specialty Tax Line, 800-829-4933). Confirm with the accountant.
 - [ ] **Open a business bank account.** Keep company money separate from personal money.
-- [ ] **Register a domain** (for example `mannakitchens.com`) and set up a business email.
+- [x] **Register a domain** and set up a business email. Done: eatmanna.app, hello@ and support@.
 - [ ] **Get a D-U-N-S number.** It's free from Dun & Bradstreet, and Apple requires it to
       publish apps under a company name. It can take a few weeks, so start early.
 

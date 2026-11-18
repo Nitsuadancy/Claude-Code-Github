@@ -5,7 +5,7 @@ import { FOUNDING_PRO_FREE_MONTHS, PRO_PRICE_LABEL } from '@/lib/pro';
  * Manna's privacy policy and terms of service, shown in the app.
  *
  * DRAFTS for attorney review: not in effect. Before launch, a lawyer should
- * review both, and the contact email and company details must be filled in.
+ * review both before they take effect.
  */
 
 /**
@@ -14,6 +14,9 @@ import { FOUNDING_PRO_FREE_MONTHS, PRO_PRICE_LABEL } from '@/lib/pro';
  * it every day.
  */
 export const LEGAL_CONTACT = 'support@eatmanna.app';
+
+/** The company behind Manna, as registered with the State of Florida. */
+export const LEGAL_COMPANY = 'Manna Marketplace LLC, a Florida limited liability company';
 
 export interface LegalSection {
   heading: string;
@@ -34,7 +37,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Who we are',
       body: [
-        'Manna is a marketplace, starting in Orlando, Florida, where neighbors order food from home kitchens for pickup. This policy explains what information Manna collects, why, and the choices you have.',
+        `Manna is a marketplace, starting in Orlando, Florida, where neighbors order food from home kitchens for pickup. Manna is run by ${LEGAL_COMPANY} (“Manna”, “we”). This policy explains what information Manna collects, why, and the choices you have.`,
       ],
     },
     {
@@ -117,6 +120,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: 'What Manna is',
       body: [
+        `These terms are an agreement between you and ${LEGAL_COMPANY} (“Manna”, “we”).`,
         'Manna connects customers with independent home cooks and kitchens. Each kitchen is its own business and the seller of its food: it makes, packages, labels and sells it. Manna is not the seller. Manna provides the app, takes payment on the kitchen’s behalf, and helps coordinate pickup.',
       ],
     },
