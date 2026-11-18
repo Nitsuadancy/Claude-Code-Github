@@ -13,9 +13,11 @@ Many cities have free help through SCORE or a Small Business Development Center 
       "Manna Kitchens" or a different brand. Do this before spending money on branding.
 - [x] **Form an LLC.** Done: **Manna Marketplace LLC**, Florida (the first choice, "Manna Co", was
       too close to an existing name). Operates as "Manna": file the fictitious name on Sunbiz.
-- [ ] **EIN.** One was issued under the first name, "Manna Co". Keep it and send the IRS a signed
-      name-change letter with the Articles, then ask for a 147C letter under the new name
-      (Business & Specialty Tax Line, 800-829-4933). Confirm with the accountant.
+- [ ] **EIN.** One was issued under the first name, "Manna Co", and never used. Get a new EIN
+      online under Manna Marketplace LLC, then mail the IRS a signed letter to close the unused
+      one (the LLC was never formed under that name). If the old EIN was ever used (a bank
+      account, a vendor), keep it instead: send a name-change letter with the Articles and ask
+      for a 147C letter (800-829-4933). Confirm with the accountant.
 - [ ] **Open a business bank account.** Keep company money separate from personal money.
 - [x] **Register a domain** and set up a business email. Done: eatmanna.app, hello@ and support@.
 - [ ] **Get a D-U-N-S number.** It's free from Dun & Bradstreet, and Apple requires it to
