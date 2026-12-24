@@ -10,7 +10,9 @@ import { FadeIn, PressableScale } from '@/components/motion';
 import { OptionSheet } from '@/components/option-sheet';
 import { deckSize, HeroDeck, HeroGlow } from '@/components/hero-carousel';
 import { Glass } from '@/components/material';
+import { CouldNotLoad } from '@/components/could-not-load';
 import { NoKitchensNearby } from '@/components/no-kitchens-nearby';
+import { HomeSkeleton } from '@/components/skeleton';
 import { nearbyKitchens, userPlace } from '@/lib/location';
 import { DropCard } from '@/components/drop-card';
 import { openDrops } from '@/lib/drops';
@@ -31,7 +33,7 @@ import * as haptics from '@/lib/haptics';
 import { orderingLine } from '@/lib/ordering';
 import { buildReorder, recentKitchenOrders, searchDishes } from '@/lib/insights';
 import { tasteFeed } from '@/lib/taste';
-import { useAllRestaurants, useDietProfile, useStore, useFollowedAlerts, useVisibleMessages, useViewer } from '@/state/store';
+import { useAllRestaurants, useDietProfile, useFollowedAlerts, useKitchenLoad, useStore, useViewer, useVisibleMessages } from '@/state/store';
 import { useAccountGate } from '@/lib/use-account-gate';
 import { colors, fonts, gutter, radius, spacing } from '@/theme';
 import type { Order, Restaurant } from '@/types';
@@ -84,6 +86,7 @@ export default function FoodieHome() {
     const near = new Set(nearbyKitchens(everywhere, here).map((k) => k.r.id));
     return everywhere.filter((r) => near.has(r.id));
   }, [everywhere, here]);
+  const kitchenLoad = useKitchenLoad();
   const noneNearby = !restaurants.some((r) => r.status === 'live');
   const { width, height: screenHeight } = useWindowDimensions();
   const [heroX] = useState(() => new Animated.Value(0));
@@ -256,22 +259,28 @@ export default function FoodieHome() {
   const header = noneNearby ? (
     <View style={{ gap: spacing.lg }}>
       {masthead}
-      <NoKitchensNearby
-        area={here.label}
-        zip={user?.zip}
-        state={here.state}
-        joined={!!user?.zip && state.areaWaitlist.some((w) => w.zip === user?.zip)}
-        onJoin={() => {
-          if (!user?.zip || needAccount('Sign in so we can tell you when kitchens open near you')) return;
-          dispatch({ type: 'joinAreaWaitlist', zip: user.zip, at: new Date().toISOString() });
-        }}
-        onSeeOrlando={() =>
-          dispatch({
-            type: 'updateProfile',
-            changes: { zip: '32804', neighborhood: DEFAULT_NEIGHBORHOOD },
-          })
-        }
-      />
+      {kitchenLoad === 'loading' ? (
+        <HomeSkeleton />
+      ) : kitchenLoad === 'failed' ? (
+        <CouldNotLoad />
+      ) : (
+        <NoKitchensNearby
+          area={here.label}
+          zip={user?.zip}
+          state={here.state}
+          joined={!!user?.zip && state.areaWaitlist.some((w) => w.zip === user?.zip)}
+          onJoin={() => {
+            if (!user?.zip || needAccount('Sign in so we can tell you when kitchens open near you')) return;
+            dispatch({ type: 'joinAreaWaitlist', zip: user.zip, at: new Date().toISOString() });
+          }}
+          onSeeOrlando={() =>
+            dispatch({
+              type: 'updateProfile',
+              changes: { zip: '32804', neighborhood: DEFAULT_NEIGHBORHOOD },
+            })
+          }
+        />
+      )}
     </View>
   ) : (
     <View style={{ gap: 36 }}>

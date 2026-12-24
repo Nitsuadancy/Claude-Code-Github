@@ -1,4 +1,4 @@
-import type { MenuItem } from '@/types';
+import type { MenuItem, Restaurant } from '@/types';
 
 /**
  * Sections cooks can file dishes under, in the order they appear on the menu.
@@ -28,6 +28,23 @@ export function moveItem<T>(list: readonly T[], index: number, delta: -1 | 1): T
   const next = [...list];
   [next[index], next[to]] = [next[to], next[index]];
   return next;
+}
+
+type DishList = Pick<Restaurant, 'menu' | 'signatureItemId'>;
+
+/** The menu with one dish added, or replaced if it's already there. The first dish becomes the signature. */
+export function saveDish({ menu, signatureItemId }: DishList, item: MenuItem): DishList {
+  const known = menu.some((m) => m.id === item.id);
+  return {
+    menu: known ? menu.map((m) => (m.id === item.id ? item : m)) : [...menu, item],
+    signatureItemId: signatureItemId ?? item.id,
+  };
+}
+
+/** The menu without one dish. If it was the signature, the dish now on top takes over. */
+export function removeDish({ menu, signatureItemId }: DishList, id: string): DishList {
+  const rest = menu.filter((m) => m.id !== id);
+  return { menu: rest, signatureItemId: rest.some((m) => m.id === signatureItemId) ? signatureItemId : rest[0]?.id };
 }
 
 export interface MenuGroup {

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -6,21 +7,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  BackButton,
-  Body,
-  Eyebrow,
-  GoldButton,
-  Heading,
-  Logo,
-  TextField,
-  TextLink,
-} from '@/components/ui';
+import { CodeInput } from '@/components/code-input';
+import { Photo } from '@/components/photo';
+import { BackButton, Body, GoldButton, Heading, TextLink, webNoOutline, Wordmark } from '@/components/ui';
 import { resetTo } from '@/lib/navigation';
 import { digitsOnly, formatUsPhone, isValidUsPhone, newId } from '@/lib/validation';
 import {
@@ -33,7 +28,7 @@ import { signInWithApple, signInWithGoogle, type SocialSignIn } from '@/lib/remo
 import { parseProviders, signInProviders, type SocialProvider } from '@/lib/sign-in-options';
 import { isBackendConfigured, supabase } from '@/lib/supabase';
 import { useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, gutter, radius, spacing } from '@/theme';
 
 /**
  * Phone sign-in. With the backend on, Supabase texts a real code (through
@@ -104,7 +99,8 @@ export default function Login() {
     setStage('code');
   };
 
-  const verify = async () => {
+  const verify = async (code: string) => {
+    if (busy) return;
     if (!/^\d{6}$/.test(code)) {
       setError('Enter the 6-digit code.');
       return;
@@ -124,43 +120,66 @@ export default function Login() {
     await finish(userId, e164);
   };
 
+  // A cook joining sees what they're signing up for; everyone else just signs in.
+  const cook = !then && state.pendingRole === 'chef';
+  const heroHeight = Math.max(210, Math.min(400, height * 0.42));
+
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.black }}
+      style={{ flex: 1, backgroundColor: colors.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}>
-          <View style={{ alignSelf: 'flex-start', paddingHorizontal: spacing.lg }}>
+        <View style={{ height: heroHeight }}>
+          <Photo uri={cook ? 'demo:country-loaf' : 'demo:cinnamon-rolls'} size="full" style={StyleSheet.absoluteFill} />
+          <LinearGradient
+            colors={['rgba(10,9,8,0.45)', 'rgba(10,9,8,0.05)', 'rgba(10,9,8,0.55)', colors.bg]}
+            locations={[0, 0.3, 0.7, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[styles.back, { top: insets.top + 10 }]}>
             <BackButton
               onPress={() =>
-                stage === 'code' ? setStage('phone') : then ? router.back() : resetTo('/choose-role')
+                stage === 'code'
+                  ? setStage('phone')
+                  : router.canGoBack()
+                    ? router.back()
+                    : resetTo('/welcome')
               }
             />
-          </View>
-          <View style={styles.brand}>
-            <Logo size={Math.min(240, height * 0.28)} />
+            <Wordmark width={96} />
+            <View style={{ width: 44 }} />
           </View>
         </View>
 
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <View style={{ gap: spacing.xs }}>
-            <Eyebrow>{stage === 'phone' ? 'Sign in or join' : 'Verify'}</Eyebrow>
-            <Heading size={28}>{stage === 'phone' ? 'What’s your number?' : 'Check your messages'}</Heading>
-            {stage === 'phone' && why ? <Body muted>{why}. It takes a few seconds.</Body> : null}
+        <View style={[styles.form, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <View style={{ gap: 10 }}>
+            <Heading size={38} style={{ letterSpacing: -1.5 }}>
+              {stage === 'code' ? 'Check your messages' : cook ? 'Your kitchen. Your storefront.' : 'What’s your number?'}
+            </Heading>
+            <Body muted style={styles.intro}>
+              {stage === 'code'
+                ? `We sent a 6-digit code to +1 ${formatUsPhone(phone)}.`
+                : cook
+                  ? 'Free to join. You keep 95% of every sale and every tip. Start with your mobile number.'
+                  : why
+                    ? `${why}. It takes a few seconds.`
+                    : 'We’ll text you a code to sign in or join.'}
+            </Body>
           </View>
 
           {stage === 'phone' ? (
             <>
-              <View style={styles.phoneRow}>
-                <View style={styles.country}>
-                  <Text style={styles.flag}>US</Text>
-                  <Text style={styles.countryCode}>+1</Text>
-                </View>
-                <TextField
-                  containerStyle={{ flex: 1 }}
-                  placeholder="Mobile number"
-                  icon="cellphone"
+              <View style={[styles.phone, !!error && { borderColor: colors.danger }]}>
+                <Text style={styles.country}>+1</Text>
+                <TextInput
+                  style={[styles.phoneInput, webNoOutline]}
+                  placeholder="(407) 555-0123"
+                  placeholderTextColor={colors.textFaint}
+                  selectionColor={colors.gold}
+                  cursorColor={colors.gold}
+                  keyboardAppearance="dark"
                   keyboardType="phone-pad"
+                  accessibilityLabel="Mobile number"
                   autoFocus
                   textContentType="telephoneNumber"
                   autoComplete="tel"
@@ -173,10 +192,10 @@ export default function Login() {
                 />
               </View>
               {error ? <Text style={styles.error}>{error}</Text> : null}
-              <GoldButton title="Send code" chevron loading={busy} onPress={() => void sendCode()} />
+              <GoldButton title="Send code" loading={busy} onPress={() => void sendCode()} />
 
               {providers.length ? (
-                <View style={{ gap: spacing.sm }}>
+                <View style={{ gap: 10 }}>
                   <Text style={styles.or}>or</Text>
                   {providers.map((p) => (
                     <GoldButton
@@ -191,7 +210,7 @@ export default function Login() {
                 </View>
               ) : null}
 
-              <Body muted style={styles.legal}>
+              <Text style={styles.legal}>
                 By continuing you agree to Manna’s{' '}
                 <Text accessibilityRole="link" style={styles.legalLink} onPress={() => router.push('/legal/terms')}>
                   Terms of Service
@@ -201,44 +220,41 @@ export default function Login() {
                   Privacy Policy
                 </Text>
                 .
-              </Body>
+              </Text>
             </>
           ) : (
             <>
-              <Body muted>Enter the 6-digit code sent to +1 {formatUsPhone(phone)}.</Body>
-              <TextField
-                placeholder="• • • • • •"
-                keyboardType="number-pad"
+              <CodeInput
+                length={6}
+                label="Verification code"
+                value={code}
                 autoFocus
                 textContentType="oneTimeCode"
                 autoComplete="sms-otp"
-                maxLength={6}
-                value={code}
-                onChangeText={(t) => {
-                  setCode(digitsOnly(t));
+                onChange={(digits) => {
+                  setCode(digits);
                   setError(null);
+                  // The last digit signs you in; no need to reach for the button.
+                  if (digits.length === 6 && digits !== code) void verify(digits);
                 }}
-                onSubmitEditing={() => void verify()}
+                onSubmitEditing={() => void verify(code)}
                 error={error}
-                accessibilityLabel="Verification code"
               />
-              {supabase ? (
-                <TextLink title="Send a new code" onPress={() => void sendCode()} style={{ alignSelf: 'flex-start' }} />
-              ) : (
-                <Body muted style={{ fontSize: 13 }}>
-                  Demo mode: text messages aren’t connected yet, so any 6 digits will work.
-                </Body>
+              {supabase ? null : (
+                <Body muted>Demo mode: text messages aren’t connected yet, so any 6 digits will work.</Body>
               )}
-              <GoldButton title="Verify" chevron loading={busy} onPress={() => void verify()} />
-              <TextLink
-                title="Use a different number"
-                onPress={() => {
-                  setCode('');
-                  setError(null);
-                  setStage('phone');
-                }}
-                style={{ alignSelf: 'center' }}
-              />
+              <GoldButton title="Verify" loading={busy} onPress={() => void verify(code)} />
+              <View style={styles.codeLinks}>
+                {supabase ? <TextLink title="Send a new code" onPress={() => void sendCode()} /> : null}
+                <TextLink
+                  title="Use a different number"
+                  onPress={() => {
+                    setCode('');
+                    setError(null);
+                    setStage('phone');
+                  }}
+                />
+              </View>
             </>
           )}
         </View>
@@ -248,36 +264,34 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  or: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
-  legalLink: { color: colors.text, textDecorationLine: 'underline' },
-  hero: { paddingBottom: spacing.xl },
-  brand: { alignItems: 'center', justifyContent: 'center', paddingTop: spacing.md },
-  sheet: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderColor: colors.hairline,
-    padding: spacing.lg,
-    paddingTop: spacing.xl,
-    gap: spacing.lg,
-  },
-  phoneRow: { flexDirection: 'row', gap: spacing.sm },
-  country: {
+  back: { position: 'absolute', left: spacing.md, right: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  form: { flex: 1, paddingHorizontal: gutter, gap: 20, marginTop: -28 },
+  intro: { fontSize: 17, lineHeight: 25 },
+  phone: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    minHeight: 54,
+    gap: 14,
+    height: 68,
+    paddingHorizontal: 20,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    backgroundColor: colors.veil,
   },
-  flag: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.6, color: colors.textMuted },
-  countryCode: { fontFamily: fonts.medium, color: colors.text, fontSize: 16 },
-  error: { fontFamily: fonts.body, color: colors.danger, fontSize: 13, marginTop: -spacing.sm },
-  legal: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  country: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.6, color: colors.textMuted },
+  phoneInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 66,
+    fontFamily: fonts.display,
+    fontSize: 24,
+    letterSpacing: -0.6,
+    color: colors.ivory,
+    fontVariant: ['tabular-nums'],
+  },
+  or: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted, textAlign: 'center' },
+  error: { fontFamily: fonts.medium, color: colors.danger, fontSize: 15, marginTop: -8 },
+  legal: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
+  legalLink: { color: colors.text, textDecorationLine: 'underline' },
+  codeLinks: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: 28, rowGap: 8 },
 });

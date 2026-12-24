@@ -2,10 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { DateBlock } from '@/components/date-block';
+import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
+import { Paper } from '@/components/material';
 import { OptionSheet } from '@/components/option-sheet';
 import { ProLocked, useProKitchen } from '@/components/pro-gate';
-import { Body, GoldButton, PickerField, TextField } from '@/components/ui';
+import { Body, FieldLabel, GoldButton, PickerField, TextField } from '@/components/ui';
 import { confirmAction } from '@/lib/alert';
 import {
   canQuote,
@@ -19,9 +22,9 @@ import * as haptics from '@/lib/haptics';
 import { formatTime, TIME_SLOTS } from '@/lib/hours';
 import { formatCents, parsePriceToCents } from '@/lib/money';
 import { kitchenFee, kitchenFeeRate } from '@/lib/pricing';
-import { formatPickup } from '@/lib/schedule';
+import { dayOf, formatPickup } from '@/lib/schedule';
 import { useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 import type { CustomRequest, Restaurant } from '@/types';
 
 const TIME_OPTIONS = TIME_SLOTS.map((t) => ({ value: t, label: formatTime(t) }));
@@ -89,7 +92,8 @@ function RequestDetail({ request, restaurant }: { request: CustomRequest; restau
 
   return (
     <FormScreen
-      title="Custom order"
+      title={request.occasion}
+      intro={KITCHEN_REQUEST_LABEL[request.status]}
       footer={
         open ? (
           <View style={{ gap: spacing.sm }}>
@@ -98,18 +102,24 @@ function RequestDetail({ request, restaurant }: { request: CustomRequest; restau
           </View>
         ) : undefined
       }>
-      <View style={{ gap: 4 }}>
-        <Text style={styles.status}>{KITCHEN_REQUEST_LABEL[request.status]}</Text>
-        <Text style={styles.title}>{request.occasion}</Text>
-        <Text style={styles.meta}>
-          From {request.customerName || 'a customer'} · for {request.servings} {request.servings === 1 ? 'person' : 'people'} ·
-          needed {formatNeededBy(request.neededBy)}
-          {request.budgetCents ? ` · budget ${formatCents(request.budgetCents)}` : ''}
-        </Text>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.details}>{request.details}</Text>
-      </View>
+      <Paper
+        sections={[
+          <View key="what" style={styles.top}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.from}>{request.customerName || 'A customer'}</Text>
+              <Text style={styles.meta}>
+                For {request.servings} {request.servings === 1 ? 'person' : 'people'}
+                {request.budgetCents ? `, around ${formatCents(request.budgetCents)}` : ''}
+              </Text>
+              <Text style={styles.meta}>Needed {formatNeededBy(request.neededBy)}</Text>
+            </View>
+            <DateBlock date={dayOf(request.neededBy)} now={now} tone="ink" />
+          </View>,
+          <Text key="words" style={styles.details}>
+            {request.details}
+          </Text>,
+        ]}
+      />
 
       {request.quote && !open ? (
         <Body muted>
@@ -119,9 +129,9 @@ function RequestDetail({ request, restaurant }: { request: CustomRequest; restau
       ) : null}
 
       {open ? (
-        <>
+        <FormSection title="Your price">
           <TextField
-            label="Your price"
+            label="Price"
             value={price}
             onChangeText={(t) => {
               setPrice(t);
@@ -133,17 +143,29 @@ function RequestDetail({ request, restaurant }: { request: CustomRequest; restau
           />
           {cents ? (
             <Text style={styles.payout}>
-              You receive {formatCents(cents - fee)}
-              {fee ? ` after Manna’s 5%` : ''}. The customer pays {formatCents(cents)} plus the movement fee.
+              <Text style={{ color: colors.goldBright, fontFamily: fonts.semibold }}>You receive {formatCents(cents - fee)}</Text>
+              {fee ? ' after Manna’s 5%' : ''}. The customer pays {formatCents(cents)} plus the movement fee.
             </Text>
           ) : null}
-          <Text style={styles.label}>Pickup on {formatNeededBy(request.neededBy)}</Text>
-          <View style={styles.times}>
-            <View style={{ flex: 1 }}>
-              <PickerField label="From" placeholder="Start" value={formatTime(start)} icon="clock-outline" onPress={() => setSheet('start')} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <PickerField label="Until" placeholder="End" value={formatTime(end)} icon="clock-outline" onPress={() => setSheet('end')} />
+          <View style={{ gap: 9 }}>
+            <FieldLabel>Pickup on {formatNeededBy(request.neededBy)}</FieldLabel>
+            <View style={styles.times}>
+              <PickerField
+                containerStyle={{ flex: 1 }}
+                label="From"
+                placeholder="Start"
+                value={formatTime(start)}
+                icon="clock-outline"
+                onPress={() => setSheet('start')}
+              />
+              <PickerField
+                containerStyle={{ flex: 1 }}
+                label="Until"
+                placeholder="End"
+                value={formatTime(end)}
+                icon="clock-outline"
+                onPress={() => setSheet('end')}
+              />
             </View>
           </View>
           <TextField
@@ -155,7 +177,7 @@ function RequestDetail({ request, restaurant }: { request: CustomRequest; restau
             maxLength={CUSTOM_NOTE_MAX}
           />
           <GoldButton title="Can’t take it" variant="ghost" onPress={decline} />
-        </>
+        </FormSection>
       ) : null}
 
       <OptionSheet
@@ -176,13 +198,11 @@ function RequestDetail({ request, restaurant }: { request: CustomRequest; restau
 }
 
 const styles = StyleSheet.create({
-  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger, textAlign: 'center' },
-  status: { fontFamily: fonts.semibold, fontSize: 13, color: colors.gold },
-  title: { fontFamily: fonts.display, fontSize: 28, color: colors.ivory },
-  meta: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md },
-  details: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ivory },
-  payout: { fontFamily: fonts.medium, fontSize: 13, color: colors.success, marginTop: -spacing.sm },
-  label: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
-  times: { flexDirection: 'row', gap: spacing.md },
+  error: { fontFamily: fonts.medium, fontSize: 15, color: colors.danger, textAlign: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  from: { fontFamily: fonts.display, fontSize: 24, lineHeight: 29, letterSpacing: -0.8, color: colors.ink },
+  meta: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.inkMuted },
+  details: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 27, letterSpacing: -0.2, color: colors.ink },
+  payout: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.textMuted },
+  times: { flexDirection: 'row', gap: 12 },
 });

@@ -159,6 +159,18 @@ export function useStore() {
   return ctx;
 }
 
+/**
+ * Whether nearby kitchens are known yet. Ask before telling someone there are
+ * none: without the backend they always are; with it, they load over the network.
+ */
+export function useKitchenLoad(): 'ready' | 'loading' | 'failed' {
+  const { state } = useStore();
+  const zip = useViewer()?.zip ?? '';
+  if (!isBackendConfigured) return 'ready';
+  if (state.kitchenLoad?.zip !== zip) return 'loading';
+  return state.kitchenLoad.ok ? 'ready' : 'failed';
+}
+
 /** Sample kitchens plus any created on this device. */
 export function useAllRestaurants(): Restaurant[] {
   const { state } = useStore();

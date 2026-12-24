@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { EmptyState } from '@/components/empty-state';
 import { FormScreen } from '@/components/form-screen';
+import { Group, ListRow } from '@/components/list';
+import { Paper } from '@/components/material';
 import { ProLocked, useProKitchen } from '@/components/pro-gate';
-import { Body, Chip, FieldLabel, GoldButton, SectionTitle, TextField, Toggle } from '@/components/ui';
+import { Sheet } from '@/components/sheet';
+import { Body, Chip, FieldLabel, GoldButton, TextField, Toggle } from '@/components/ui';
 import { confirmAction } from '@/lib/alert';
 import { checkCodeDraft, codeUses, describeCode, isCodeLive, MAX_ACTIVE_CODES, normalizeCode } from '@/lib/discounts';
 import * as haptics from '@/lib/haptics';
+import { temptingPhotos } from '@/lib/taste';
 import { newId } from '@/lib/validation';
 import { useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { DiscountCode, Restaurant } from '@/types';
 
 const PITCH = 'Thank your regulars or run a launch special. You choose the amount, the end date and how many orders can use it.';
@@ -39,6 +44,7 @@ function CodesScreen({ restaurant }: { restaurant: Restaurant }) {
   const [ends, setEnds] = useState<number | null>(14);
   const [limit, setLimit] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const now = new Date();
   const codes = [...(restaurant.discountCodes ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const live = codes.filter((c) => isCodeLive(c, state.orders, restaurant.id, now));
@@ -62,6 +68,7 @@ function CodesScreen({ restaurant }: { restaurant: Restaurant }) {
     dispatch({ type: 'saveDiscountCode', restaurantId: restaurant.id, code: draft });
     setCode('');
     setError(null);
+    setCreating(false);
   };
 
   const manage = (c: DiscountCode) => {
@@ -81,142 +88,179 @@ function CodesScreen({ restaurant }: { restaurant: Restaurant }) {
   return (
     <FormScreen
       title="Discount codes"
+      intro={codes.length ? 'Share one in your Instagram story, or send it to your regulars.' : undefined}
       footer={
-        <View style={{ gap: spacing.sm }}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <GoldButton title="Create code" onPress={save} />
-        </View>
+        <GoldButton
+          title="New code"
+          icon="plus"
+          onPress={() => {
+            setError(null);
+            setCreating(true);
+          }}
+        />
       }>
-      <Body muted>
-        Customers type the code at checkout. The discount comes off your food price, and Manna’s fees are worked out on what
-        they actually pay. Share it in your Instagram story or with your regulars.
+      {codes.length === 0 ? (
+        <EmptyState
+          photos={temptingPhotos([restaurant])}
+          title="Thank your regulars"
+          body="Make a code for a launch special or a second order. You choose the amount, the end date and how many orders can use it."
+        />
+      ) : null}
+      {codes.length ? (
+        <View style={{ gap: 14 }}>
+          {codes.map((c) => {
+            const used = codeUses(state.orders, restaurant.id, c.code);
+            const on = isCodeLive(c, state.orders, restaurant.id, now);
+            const status = c.paused
+              ? 'Stopped'
+              : c.endsAt && new Date(c.endsAt) <= now
+                ? 'Ended'
+                : !on
+                  ? 'Used up'
+                  : c.endsAt
+                    ? `Live until ${new Date(c.endsAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+                    : 'Live';
+            return (
+              <Paper
+                key={c.id}
+                style={!on && { opacity: 0.55 }}
+                sections={[
+                  <View key="code" style={{ gap: 3 }}>
+                    <Text style={styles.codeText} numberOfLines={1} adjustsFontSizeToFit>
+                      {c.code}
+                    </Text>
+                    <Text style={styles.codeMeta}>{describeCode(c)}</Text>
+                  </View>,
+                  <View key="use" style={styles.codeFoot}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={styles.codeStatus}>{status}</Text>
+                      <Text style={styles.codeUse}>
+                        Used {used}
+                        {c.maxUses !== null ? ` of ${c.maxUses}` : ''} {used === 1 && c.maxUses === null ? 'time' : 'times'}
+                      </Text>
+                    </View>
+                    {c.paused || on ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={c.paused ? `Restart ${c.code}` : `Stop ${c.code}`}
+                        onPress={() => manage(c)}
+                        hitSlop={8}
+                        style={({ pressed }) => [styles.manage, pressed && { opacity: 0.6 }]}>
+                        <Text style={styles.manageText}>{c.paused ? 'Restart' : 'Stop'}</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>,
+                ]}
+              />
+            );
+          })}
+        </View>
+      ) : null}
+      <Body muted style={{ fontSize: 15, lineHeight: 21 }}>
+        Customers type the code at checkout. The discount comes off your food price, and Manna’s fees are worked out on
+        what they actually pay.
       </Body>
 
-      <TextField
-        label="Code"
-        value={code}
-        onChangeText={(t) => {
-          setCode(normalizeCode(t));
-          setError(null);
-        }}
-        placeholder="WELCOME15"
-        autoCapitalize="characters"
-        autoCorrect={false}
-      />
-
-      <FieldLabel>Discount</FieldLabel>
-      <View style={styles.chips}>
-        <Chip label="Percent off" selected={kind === 'percent'} onPress={() => {
-            setKind('percent');
-            setValue(15);
-          }} />
-        <Chip label="Dollars off" selected={kind === 'amount'} onPress={() => {
-            setKind('amount');
-            setValue(500);
-          }} />
-      </View>
-      <View style={styles.chips}>
-        {(kind === 'percent' ? PERCENTS : AMOUNTS).map((v) => (
-          <Chip
-            key={v}
-            label={kind === 'percent' ? `${v}%` : `$${v / 100}`}
-            selected={value === v}
-            onPress={() => setValue(v)}
-          />
-        ))}
-      </View>
-
-      <View style={styles.switchRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.switchTitle}>First orders only</Text>
-          <Text style={styles.switchBody}>For people who haven’t ordered from you yet.</Text>
-        </View>
-        <Toggle accessibilityLabel="First orders only" value={newOnly} onValueChange={setNewOnly} />
-      </View>
-
-      <FieldLabel>Ends</FieldLabel>
-      <View style={styles.chips}>
-        {ENDS.map((e) => (
-          <Chip key={e.label} label={e.label} selected={ends === e.days} onPress={() => setEnds(e.days)} />
-        ))}
-      </View>
-      <FieldLabel>How many orders</FieldLabel>
-      <View style={styles.chips}>
-        {LIMITS.map((l) => (
-          <Chip key={String(l)} label={l === null ? 'No limit' : `First ${l}`} selected={limit === l} onPress={() => setLimit(l)} />
-        ))}
-      </View>
-
-      {codes.length ? <SectionTitle>Your codes</SectionTitle> : null}
-      {codes.map((c) => {
-        const used = codeUses(state.orders, restaurant.id, c.code);
-        const on = isCodeLive(c, state.orders, restaurant.id, now);
-        const status = c.paused
-          ? 'Stopped'
-          : c.endsAt && new Date(c.endsAt) <= now
-            ? 'Ended'
-            : !on
-              ? 'Used up'
-              : c.endsAt
-                ? `Live until ${new Date(c.endsAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
-                : 'Live';
-        return (
-          <View key={c.id} style={styles.code}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.codeText}>{c.code}</Text>
-              <Text style={styles.codeMeta}>
-                {describeCode(c)} · used {used}
-                {c.maxUses !== null ? ` of ${c.maxUses}` : ''} {used === 1 ? 'time' : 'times'}
+      <Sheet
+        visible={creating}
+        title="New code"
+        onClose={() => setCreating(false)}
+        contentStyle={{ gap: 24 }}
+        footer={
+          <View style={{ gap: 12 }}>
+            {error ? (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {error}
               </Text>
-              <Text style={[styles.codeStatus, { color: on ? colors.success : colors.textMuted }]}>{status}</Text>
-            </View>
-            {c.paused || on ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={c.paused ? `Restart ${c.code}` : `Stop ${c.code}`}
-                onPress={() => manage(c)}
-                hitSlop={8}
-                style={({ pressed }) => [styles.manage, pressed && { opacity: 0.7 }]}>
-                <Text style={styles.manageText}>{c.paused ? 'Restart' : 'Stop'}</Text>
-              </Pressable>
             ) : null}
+            <GoldButton title="Create code" onPress={save} />
           </View>
-        );
-      })}
+        }>
+        <TextField
+          label="Code"
+          value={code}
+          onChangeText={(t) => {
+            setCode(normalizeCode(t));
+            setError(null);
+          }}
+          placeholder="WELCOME15"
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+        <Options label="Discount">
+          <Chip
+            label="Percent off"
+            selected={kind === 'percent'}
+            onPress={() => {
+              setKind('percent');
+              setValue(15);
+            }}
+          />
+          <Chip
+            label="Dollars off"
+            selected={kind === 'amount'}
+            onPress={() => {
+              setKind('amount');
+              setValue(500);
+            }}
+          />
+        </Options>
+        <Options label="How much">
+          {(kind === 'percent' ? PERCENTS : AMOUNTS).map((v) => (
+            <Chip
+              key={v}
+              label={kind === 'percent' ? `${v}%` : `$${v / 100}`}
+              selected={value === v}
+              onPress={() => setValue(v)}
+            />
+          ))}
+        </Options>
+        <Options label="Ends">
+          {ENDS.map((e) => (
+            <Chip key={e.label} label={e.label} selected={ends === e.days} onPress={() => setEnds(e.days)} />
+          ))}
+        </Options>
+        <Options label="How many orders">
+          {LIMITS.map((l) => (
+            <Chip key={String(l)} label={l === null ? 'No limit' : `First ${l}`} selected={limit === l} onPress={() => setLimit(l)} />
+          ))}
+        </Options>
+        <Group>
+          <ListRow
+            label="First orders only"
+            detail="For people who haven’t ordered from you yet."
+            trailing={<Toggle accessibilityLabel="First orders only" value={newOnly} onValueChange={setNewOnly} />}
+          />
+        </Group>
+      </Sheet>
     </FormScreen>
   );
 }
 
+function Options({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 9 }}>
+      <FieldLabel>{label}</FieldLabel>
+      <View style={styles.chips}>{children}</View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger, textAlign: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  switchTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  switchBody: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  code: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
-  codeText: { fontFamily: fonts.monoMedium, fontSize: 17, letterSpacing: 1, color: colors.ivory },
-  codeMeta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  codeStatus: { fontFamily: fonts.semibold, fontSize: 12 },
+  error: { fontFamily: fonts.medium, fontSize: 15, color: colors.danger, textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  codeText: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: 0.5, color: colors.ink },
+  codeMeta: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: colors.inkGold },
+  codeFoot: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  codeStatus: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  codeUse: { fontFamily: fonts.medium, fontSize: 15, color: colors.inkMuted, fontVariant: ['tabular-nums'] },
   manage: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: 44,
+    paddingHorizontal: 20,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderWidth: 1.5,
+    borderColor: 'rgba(28,23,18,0.25)',
+    justifyContent: 'center',
   },
-  manageText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ivory },
+  manageText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
 });

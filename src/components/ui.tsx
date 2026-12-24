@@ -183,15 +183,6 @@ export function Card({
   );
 }
 
-export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }, style]} />;
-}
-
-/** A short gold rule, used under hero titles. */
-export function GoldRule({ width = 40, style }: { width?: number; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ width, height: 1.5, backgroundColor: colors.gold }, style]} />;
-}
-
 /* ---------- Buttons ---------- */
 
 export type ButtonVariant = 'primary' | 'outline' | 'ghost';
@@ -473,27 +464,6 @@ export function Chip({
   );
 }
 
-/** A small status mark: a colored dot and a word, e.g. "Open now" or "Offer". */
-export function Badge({
-  label,
-  tone = 'gold',
-  onPhoto,
-}: {
-  label: string;
-  tone?: 'gold' | 'success' | 'muted';
-  /** Sits on a photo: gets a dark glass backing so it stays legible. */
-  onPhoto?: boolean;
-}) {
-  const color =
-    tone === 'gold' ? colors.gold : tone === 'success' ? colors.success : onPhoto ? colors.text : colors.textMuted;
-  return (
-    <View style={[styles.badge, onPhoto && styles.badgeOnPhoto]}>
-      <View style={[styles.badgeDot, { backgroundColor: color }]} />
-      <Text style={[styles.badgeText, { color: onPhoto ? colors.ivory : color }]}>{label}</Text>
-    </View>
-  );
-}
-
 /** Hide the browser's own focus ring on web; fields show focus with a gold border instead. */
 export const webNoOutline = (Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}) as TextStyle;
 
@@ -578,10 +548,6 @@ export const styles = StyleSheet.create({
   },
   chipSelected: { borderColor: colors.ivory, backgroundColor: colors.ivory },
   chipText: { fontFamily: fonts.semibold, color: colors.text, fontSize: 14, letterSpacing: -0.1 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  badgeDot: { width: 6, height: 6, borderRadius: 3 },
-  badgeOnPhoto: { backgroundColor: colors.glass, borderRadius: radius.sm, paddingVertical: 5, paddingHorizontal: 9 },
-  badgeText: { fontFamily: fonts.medium, fontSize: 12 },
 });
 
 /**

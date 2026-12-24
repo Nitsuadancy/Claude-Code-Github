@@ -9,15 +9,12 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius } from '@/theme';
 
 /**
  * A placeholder block that breathes softly while real content loads.
  * Shapes should match what's coming (same size and corners), so nothing
  * jumps when the content arrives.
- *
- * Nothing loads over the network yet, so these aren't shown anywhere today.
- * Use them for every list once data comes from Supabase, instead of a spinner.
  */
 export function Skeleton({
   width = '100%',
@@ -42,40 +39,30 @@ export function Skeleton({
     <Reanimated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ width, height, borderRadius: rounded, backgroundColor: colors.surfaceRaised }, animated, style]}
+      style={[{ width, height, borderRadius: rounded, backgroundColor: colors.veil }, animated, style]}
     />
   );
 }
 
-/** Stand-in for a feed `RestaurantCard`: cover photo, name, byline and meta line. */
-export function RestaurantCardSkeleton() {
+/** Stand-in for home while kitchens load: the date line, the photo deck and the first card under it. */
+export function HomeSkeleton() {
   return (
-    <View accessibilityLabel="Loading kitchen" style={styles.card}>
-      <Skeleton rounded={radius.md} style={styles.cover} />
-      <Skeleton width="58%" height={20} />
-      <Skeleton width="40%" height={13} />
-      <Skeleton width="72%" height={13} />
-    </View>
-  );
-}
-
-/** Stand-in for an order or menu row: a line of text, a shorter line and a square thumbnail. */
-export function RowSkeleton({ thumb = true }: { thumb?: boolean }) {
-  return (
-    <View accessibilityLabel="Loading" style={styles.row}>
-      <View style={styles.rowText}>
-        <Skeleton width="64%" height={17} />
-        <Skeleton width="88%" height={13} />
-        <Skeleton width="30%" height={13} />
+    <View accessible accessibilityLabel="Finding kitchens near you" style={styles.home}>
+      <View style={{ gap: 12 }}>
+        <Skeleton width="38%" height={16} />
+        <Skeleton width="82%" height={36} rounded={12} />
       </View>
-      {thumb ? <Skeleton width={88} height={88} rounded={radius.md} /> : null}
+      <Skeleton rounded={radius.xl} style={styles.deck} />
+      <View style={{ gap: 12 }}>
+        <Skeleton width="46%" height={24} rounded={10} />
+        <Skeleton rounded={radius.lg} style={styles.card} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm },
-  cover: { aspectRatio: 3 / 2, marginBottom: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
-  rowText: { flex: 1, gap: spacing.sm },
+  home: { gap: 30, paddingTop: 8 },
+  deck: { alignSelf: 'center', width: '84%', aspectRatio: 0.84 },
+  card: { aspectRatio: 1.5 },
 });

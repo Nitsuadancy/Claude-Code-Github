@@ -3,9 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as haptics from '@/lib/haptics';
 import { remainingToday } from '@/lib/limits';
 import { formatCents } from '@/lib/money';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 import type { Order, Restaurant } from '@/types';
-import { Toggle } from './ui';
+
+import { Photo } from './photo';
+import { Heading, Toggle } from './ui';
 
 /**
  * The chef's daily controls: what's left of each dish today, and a switch to
@@ -36,7 +38,7 @@ export function TodayMenu({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.title}>{day ? `Menu for ${when}` : 'Today’s menu'}</Text>
+        <Heading size={24}>{day ? `Menu for ${when}` : 'Today’s menu'}</Heading>
         <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={10}>
           <Text style={styles.edit}>Edit menu</Text>
         </Pressable>
@@ -52,6 +54,13 @@ export function TodayMenu({
               : `${left} left for ${when}`;
         return (
           <View key={item.id} style={[styles.row, i > 0 && styles.rowRule]}>
+            {item.photoUri ? (
+              <Photo uri={item.photoUri} size="thumb" style={[styles.photo, !item.available && { opacity: 0.4 }]} />
+            ) : (
+              <View style={[styles.photo, styles.noPhoto]}>
+                <Text style={styles.initial}>{item.name.charAt(0)}</Text>
+              </View>
+            )}
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.name, !item.available && { color: colors.textMuted }]} numberOfLines={1}>
                 {item.name}
@@ -73,12 +82,14 @@ export function TodayMenu({
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
-  title: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
-  edit: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  card: { gap: 2 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.sm },
+  edit: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  name: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },
-  status: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  photo: { width: 58, height: 58, borderRadius: 17 },
+  noPhoto: { backgroundColor: colors.veil, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: fonts.display, fontSize: 22, color: colors.gold },
+  name: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.ivory },
+  status: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
 });

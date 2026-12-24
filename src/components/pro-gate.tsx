@@ -3,10 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
 import { Icon, type IconName } from '@/components/icon';
-import { Body, GoldButton } from '@/components/ui';
+import { GoldButton, Heading, Rays } from '@/components/ui';
 import { hasPro } from '@/lib/pro';
 import { useMyRestaurant } from '@/state/store';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { Restaurant } from '@/types';
 
 /** The signed-in cook's kitchen, if it's on Pro right now. */
@@ -23,27 +23,21 @@ export function ProLocked({ title, icon, pitch }: { title: string; icon: IconNam
   return (
     <FormScreen title={title} footer={<GoldButton title="See Manna Pro" chevron onPress={() => router.push('/chef/pro')} />}>
       <View style={styles.locked}>
+        <Rays size={460} opacity={0.5} style={{ top: -170 }} />
         <View style={styles.icon}>
-          <Icon name={icon} size={26} color={colors.gold} />
+          <Icon name={icon} size={34} color={colors.onGold} />
         </View>
-        <Text style={styles.lockedTitle}>{title} is part of Manna Pro</Text>
-        <Body muted style={{ textAlign: 'center' }}>
-          {pitch}
-        </Body>
+        <View style={{ gap: 8 }}>
+          <Heading size={28}>Part of Manna Pro</Heading>
+          <Text style={styles.pitch}>{pitch}</Text>
+        </View>
       </View>
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  locked: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
-  icon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.goldTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockedTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.ivory, textAlign: 'center' },
+  locked: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#2A1D0E', padding: 26, paddingTop: 34, gap: 90 },
+  icon: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  pitch: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: 'rgba(247,244,238,0.82)' },
 });

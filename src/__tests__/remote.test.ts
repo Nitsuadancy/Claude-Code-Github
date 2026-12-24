@@ -15,9 +15,9 @@ import {
   type Db,
 } from '@/lib/remote/api';
 import { contentTypeOf, ensureUploaded, extensionOf, storagePathFromUrl, type Uploader } from '@/lib/remote/uploads';
-import { type AppState, INITIAL_STATE, reducer } from '@/state/reducer';
+import { type AppState, INITIAL_STATE, reducer, toPersisted } from '@/state/reducer';
 import { payForOrder } from '@/lib/remote/pay';
-import { makeServerDispatch } from '@/state/server-sync';
+import { makeServerDispatch, pull } from '@/state/server-sync';
 import type { Restaurant } from '@/types';
 
 // Jest hoists this above the imports; the sync code reaches phone storage through the Supabase client.
@@ -57,6 +57,8 @@ function fakeDb(respond: (call: Call, chain: Call[]) => { data?: unknown; error?
     rpc: (fn: string, args?: unknown) => builder({ rpc: fn, op: 'rpc', args: [args] }),
     auth: {
       verifyOtp: async () => respond({ op: 'verifyOtp', args: [] }, []),
+      getSession: async () => ({ data: { session: null }, error: null }),
+      getUser: async () => ({ data: { user: null }, error: null }),
     },
   };
   return { db: db as unknown as Db, calls };
@@ -275,6 +277,22 @@ describe('server sync', () => {
     expect(after.user).toMatchObject({ id: 'u1', role: 'chef' });
     expect(after.favoriteRestaurantIds).toEqual(['k1']);
     expect(after.cart).toBe(before.cart);
+  });
+
+  it('remembers which ZIP the kitchens are for, and when they couldn’t be loaded', async () => {
+    let state: AppState = { ...INITIAL_STATE, hydrated: true, guest: { zip: '32804', dietary: [], avoidAllergens: [] } as never };
+    const apply = (a: Parameters<typeof reducer>[1]) => {
+      state = reducer(state, a);
+    };
+    const { db } = fakeDb(() => ({ data: [] }));
+    await pull(db as never, () => state, apply, 'everything');
+    expect(state.kitchenLoad).toEqual({ zip: '32804', ok: true });
+
+    const { db: down } = fakeDb(() => ({ data: null, error: { message: 'offline' } }));
+    await expect(pull(down as never, () => state, apply, 'everything')).rejects.toBeTruthy();
+    expect(state.kitchenLoad).toEqual({ zip: '32804', ok: false });
+    // It's about this visit, so it isn't saved to the phone.
+    expect(toPersisted(state)).not.toHaveProperty('kitchenLoad');
   });
 
   it('shows changes at once, sends them, and waits for the server on publishing', async () => {

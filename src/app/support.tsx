@@ -1,7 +1,10 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FormScreen } from '@/components/form-screen';
-import { Body, GoldButton, SectionTitle } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { Group } from '@/components/list';
+import { Page } from '@/components/page';
+import { GoldButton } from '@/components/ui';
 import { LEGAL_CONTACT } from '@/data/legal';
 import { colors, fonts, spacing } from '@/theme';
 
@@ -16,7 +19,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How do I start selling my food?',
-    a: 'Download Manna, choose “Culinary Entrepreneur” and set up your kitchen: your menu, photos, a food handler card and an ID. Our team checks it, usually within a day.',
+    a: 'Download Manna, choose “Sell what I cook” and set up your kitchen: your menu, photos, a food handler card and an ID. Our team checks it, usually within a day.',
   },
   {
     q: 'How do cooks get paid?',
@@ -30,23 +33,42 @@ const FAQ: { q: string; a: string }[] = [
 
 /** Help and contact, in the app and at eatmanna.app/support (the App Store's support link). */
 export default function Support() {
+  // One answer open at a time, starting with the most common question.
+  const [open, setOpen] = useState(0);
   return (
-    <FormScreen title="Help & support">
-      <Body muted>Questions, problems or ideas: write to us and a real person answers, usually within a day.</Body>
-      <GoldButton title={`Email ${LEGAL_CONTACT}`} onPress={() => void Linking.openURL(`mailto:${LEGAL_CONTACT}`)} />
-      <SectionTitle>Common questions</SectionTitle>
-      {FAQ.map((item) => (
-        <View key={item.q} style={styles.item}>
-          <Text style={styles.q}>{item.q}</Text>
-          <Text style={styles.a}>{item.a}</Text>
-        </View>
-      ))}
-    </FormScreen>
+    <Page
+      title="How can we help?"
+      intro="Write to us and a real person answers, usually within a day."
+      ambient="demo:country-loaf"
+      contentStyle={{ gap: 26 }}>
+      <GoldButton
+        title={`Email ${LEGAL_CONTACT}`}
+        icon="email-outline"
+        onPress={() => void Linking.openURL(`mailto:${LEGAL_CONTACT}`)}
+      />
+      <Group title="Common questions">
+        {FAQ.map((item, i) => (
+          <Pressable
+            key={item.q}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open === i }}
+            onPress={() => setOpen(open === i ? -1 : i)}
+            style={styles.item}>
+            <View style={styles.question}>
+              <Text style={styles.q}>{item.q}</Text>
+              <Icon name={open === i ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+            </View>
+            {open === i ? <Text style={styles.a}>{item.a}</Text> : null}
+          </Pressable>
+        ))}
+      </Group>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  item: { gap: 4, paddingBottom: spacing.sm },
-  q: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
-  a: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  item: { paddingHorizontal: spacing.md, paddingVertical: 17, gap: 10 },
+  question: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  q: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3, color: colors.ivory },
+  a: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.text, paddingRight: 24 },
 });

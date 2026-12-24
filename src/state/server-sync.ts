@@ -22,7 +22,7 @@ import * as api from '@/lib/remote/api';
 import { signPrivatePaths, supabaseUploader } from '@/lib/remote/uploads';
 import type { Order } from '@/types';
 
-import type { Action, AppState } from './reducer';
+import { type Action, type AppState, viewerOf } from './reducer';
 
 type Db = NonNullable<typeof SupabaseInstance>;
 
@@ -41,15 +41,31 @@ async function withSignedPhotos(db: Db, orders: Order[]): Promise<Order[]> {
 
 export type PullScope = 'everything' | 'activity';
 
-/** Loads from the server. "activity" is the quick refresh after a change or a live update. */
+/**
+ * Loads from the server. "activity" is the quick refresh after a change or a
+ * live update. When kitchens can't be loaded, the store is told, so home can
+ * say so instead of claiming there are none nearby.
+ */
 export async function pull(db: Db, getState: () => AppState, dispatch: Dispatch<Action>, scope: PullScope): Promise<void> {
+  try {
+    await load(db, getState, dispatch, scope);
+  } catch (e) {
+    if (scope === 'everything') {
+      dispatch({ type: 'syncFromServer', snapshot: { kitchenLoad: { zip: viewerOf(getState())?.zip ?? '', ok: false } } });
+    }
+    throw e;
+  }
+}
+
+async function load(db: Db, getState: () => AppState, dispatch: Dispatch<Action>, scope: PullScope): Promise<void> {
   const userId = await api.currentUserId(db);
   if (!userId) {
     // A guest browsing from their ZIP: just the kitchens near them (they're public).
     const guest = getState().guest;
     if (guest?.zip) {
       const here = userPlace(guest);
-      dispatch({ type: 'syncFromServer', snapshot: { serverKitchens: await api.loadKitchensNear(db, here.lat, here.lng, photoUrl) } });
+      const serverKitchens = await api.loadKitchensNear(db, here.lat, here.lng, photoUrl);
+      dispatch({ type: 'syncFromServer', snapshot: { serverKitchens, kitchenLoad: { zip: guest.zip, ok: true } } });
     }
     return;
   }
@@ -82,6 +98,7 @@ export async function pull(db: Db, getState: () => AppState, dispatch: Dispatch<
       ...(profile ? { profile } : {}),
       myKitchen,
       serverKitchens: [...near, ...farther],
+      kitchenLoad: { zip: (profile ?? state.user)?.zip ?? '', ok: true },
       orders,
       messages,
       favoriteRestaurantIds,

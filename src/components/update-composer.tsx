@@ -69,7 +69,7 @@ export function UpdateComposer({
             if (uri) setPhotoUri(uri);
           }}
           style={({ pressed }) => [styles.addPhoto, pressed && { opacity: 0.7 }]}>
-          <Icon name="camera-plus-outline" size={18} color={colors.gold} />
+          <Icon name="camera-plus-outline" size={22} color={colors.gold} />
           <Text style={styles.addPhotoText}>Add a photo</Text>
         </Pressable>
       )}
@@ -89,15 +89,15 @@ export function UpdateComposer({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md },
+  wrap: { gap: 12 },
+  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg },
   remove: {
     position: 'absolute',
     top: spacing.sm,
     right: spacing.sm,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(10,9,7,0.7)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -107,14 +107,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    paddingVertical: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.borderStrong,
+    height: 110,
+    borderRadius: radius.lg,
+    backgroundColor: colors.veil,
   },
-  addPhotoText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
-  hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  addPhotoText: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.gold },
+  hint: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { minWidth: 0, flex: 1 },
 });

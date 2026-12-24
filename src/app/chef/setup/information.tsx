@@ -1,39 +1,20 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { BakeDaysEditor } from '@/components/bake-days-editor';
 import { ChefAvatar } from '@/components/chef';
+import { DayPicker, FormSection, PhotoButton, UploadTile } from '@/components/form-bits';
 import { IntroVideo } from '@/components/intro-video';
-import { PageStrength } from '@/components/page-strength';
+import { KitchenStudio } from '@/components/kitchen-studio';
+import { Group, ListRow } from '@/components/list';
 import { OptionSheet } from '@/components/option-sheet';
+import { Page } from '@/components/page';
+import { PageStrength } from '@/components/page-strength';
 import { Photo } from '@/components/photo';
-import { RestaurantCard } from '@/components/restaurant-card';
 import { TwoStepHeader } from '@/components/two-step-header';
-import {
-  BackButton,
-  Body,
-  Chip,
-  Eyebrow,
-  FieldLabel,
-  GoldButton,
-  PickerField,
-  Screen,
-  SectionTitle,
-  TextField,
-  TextLink,
-  Toggle,
-} from '@/components/ui';
+import { Body, Chip, GoldButton, PickerField, TextField, TextLink, Toggle } from '@/components/ui';
 import { DEFAULT_ACCENT, KITCHEN_ACCENTS } from '@/data/accents';
 import { CATEGORIES, CUISINES } from '@/data/categories';
 import {
@@ -57,7 +38,7 @@ import { digitsOnly, isValidZip } from '@/lib/validation';
 import { useFieldErrors } from '@/lib/use-field-errors';
 import { useAllRestaurants } from '@/state/store';
 import { useRestaurantDraft } from '@/state/use-restaurant-draft';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { CategoryId, Restaurant, Weekday } from '@/types';
 import { Icon } from '@/components/icon';
 
@@ -92,6 +73,15 @@ const ERROR_FOR_FIELD: Partial<Record<keyof Restaurant, ErrorKey>> = {
   dayHours: 'hours',
 };
 
+type Part = 'basics' | 'extras' | 'place' | 'orders';
+const PART_ORDER: Part[] = ['basics', 'extras', 'place', 'orders'];
+const PART_ERRORS: Record<Part, ErrorKey[]> = {
+  basics: ['name', 'cuisine'],
+  extras: ['instagram', 'invite'],
+  place: ['neighborhood', 'address', 'city', 'areaCode'],
+  orders: ['days', 'hours'],
+};
+
 const TIME_OPTIONS = TIME_SLOTS.map((t) => ({
   value: t,
   label: formatTime(t),
@@ -118,6 +108,16 @@ export default function RestaurantInformation() {
   const [spotPlace, setSpotPlace] = useState('');
   const [spotWhen, setSpotWhen] = useState('');
   const scroller = useRef<ScrollViewInstance>(null);
+  // Where each part of the form starts, so a missed field can be scrolled to.
+  const tops = useRef<Partial<Record<Part, number>>>({});
+  /** Shows what needs fixing and scrolls to the first of it. */
+  const showErrors = (e: Errors): boolean => {
+    setErrors(e);
+    const missed = PART_ORDER.find((part) => PART_ERRORS[part].some((k) => e[k]));
+    if (!missed) return false;
+    scroller.current?.scrollTo({ y: Math.max((tops.current[missed] ?? 0) - 90, 0), animated: true });
+    return true;
+  };
 
   const next = () => {
     if (step === 1) {
@@ -131,8 +131,7 @@ export default function RestaurantInformation() {
       const inviter = invite ? kitchenForCode(allKitchens, invite) : undefined;
       if (invite && (!isReferralCode(invite) || !inviter)) e.invite = 'We couldn’t find that invite code. Check it with the cook who sent it.';
       else if (inviter && inviter.id === draft.id) e.invite = 'That’s your own code. Share it with other cooks instead.';
-      setErrors(e);
-      if (Object.keys(e).length) return;
+      if (showErrors(e)) return;
       save({
         name: draft.name.trim(),
         tagline: (draft.tagline ?? '').trim(),
@@ -163,8 +162,7 @@ export default function RestaurantInformation() {
         e.hours = 'Each day needs an opening and a closing time that differ.';
       }
     }
-    setErrors(e);
-    if (Object.keys(e).length) return;
+    if (showErrors(e)) return;
     save();
     router.back();
   };
@@ -193,45 +191,64 @@ export default function RestaurantInformation() {
       ]
     : [];
 
-  return (
-    <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.topBar}>
-          <BackButton onPress={() => (step === 2 ? setStep(1) : router.back())} />
-          <Text style={styles.topTitle}>Kitchen details</Text>
-          <View style={{ width: 44 }} />
-        </View>
-        <ScrollView ref={scroller} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <TwoStepHeader step={step} labels={['Details', 'Location & hours']} />
+  const chooseLogo = async () => {
+    const [uri] = await pickImages(1);
+    if (uri) update({ logoUri: uri });
+  };
+  const chooseMe = async () => {
+    const [uri] = await pickImages(1);
+    if (uri) update({ chefPhotoUri: uri });
+  };
+  const missed = Object.values(errors).find(Boolean);
 
-          {step === 1 ? (
-            <>
-              <View style={styles.preview}>
-                <Eyebrow>Live preview</Eyebrow>
-                <RestaurantCard
-                  restaurant={{
-                    ...draft,
-                    name: draft.name.trim() || 'Your kitchen',
-                    cuisine: draft.cuisine || 'Cuisine',
-                    chefName: draft.chefName || 'Your name',
-                    status: 'live',
-                  }}
-                  monogram={draft.name.trim() ? undefined : 'M'}
-                  favorite={false}
-                  now={new Date()}
-                  onPress={() => {}}
-                  onToggleFavorite={() => {}}
-                />
-                <PageStrength restaurant={draft} here="/chef/setup/information" />
-              </View>
-              <SectionTitle style={{ marginTop: spacing.sm }}>Tell us about your kitchen</SectionTitle>
+  return (
+    <>
+      <Page
+        title={step === 1 ? 'Make it yours' : 'Where and when'}
+        intro={
+          step === 1
+            ? 'This is your page on Manna. The more of you in it, the more neighbors order.'
+            : 'Where people pick up, and when you cook.'
+        }
+        ambient={draft.coverUris[0]}
+        onBack={() => (step === 2 ? setStep(1) : router.back())}
+        scrollRef={scroller}
+        contentStyle={{ gap: 44 }}
+        footer={
+          <View style={{ gap: 12 }}>
+            {missed ? (
+              <Text accessibilityRole="alert" style={[styles.error, { textAlign: 'center' }]}>
+                {missed}
+              </Text>
+            ) : null}
+            <GoldButton title={step === 1 ? 'Next' : 'Save'} chevron={step === 1} onPress={next} />
+          </View>
+        }>
+        <TwoStepHeader step={step} labels={['Your page', 'Pickup and hours']} />
+
+        {step === 1 ? (
+          <>
+            <View style={{ gap: 14 }}>
+              <KitchenStudio draft={draft} onCovers={(coverUris) => update({ coverUris })} />
+              <PageStrength restaurant={draft} here="/chef/setup/information" />
+            </View>
+
+            <FormSection title="The basics" onLayout={(e) => {
+                tops.current.basics = e.nativeEvent.layout.y;
+              }}>
               <TextField
                 label="Kitchen name"
                 placeholder="e.g. Mrs. Susie’s Kitchen"
-                icon="storefront-outline"
                 value={draft.name}
                 onChangeText={(name) => update({ name })}
                 error={errors.name}
+              />
+              <TextField
+                label={`Tagline (${(draft.tagline ?? '').length}/${TAGLINE_MAX})`}
+                placeholder="Small-batch sourdough, baked Saturdays"
+                maxLength={TAGLINE_MAX}
+                value={draft.tagline ?? ''}
+                onChangeText={(tagline) => update({ tagline })}
               />
               <PickerField
                 label="Cuisine"
@@ -250,89 +267,64 @@ export default function RestaurantInformation() {
                 }
                 onPress={() => setSheet('specialties')}
               />
+            </FormSection>
 
-              <SectionTitle>Logo</SectionTitle>
-              <Body muted style={styles.hint}>
-                Square image works best. Large photos are resized for you.
-              </Body>
-              {draft.logoUri ? (
-                <View style={styles.logoWrap}>
-                  <Image source={photoSource(draft.logoUri, 'thumb')} style={styles.logo} contentFit="cover" />
-                  <Pressable
-                    accessibilityLabel="Change logo"
-                    style={styles.editBadge}
-                    onPress={async () => {
-                      const [uri] = await pickImages(1);
-                      if (uri) update({ logoUri: uri });
-                    }}>
-                    <Icon name="pencil-outline" size={20} color={colors.text} />
-                  </Pressable>
-                </View>
-              ) : (
-                <UploadBox
-                  label="Upload logo"
-                  onPress={async () => {
-                    const [uri] = await pickImages(1);
-                    if (uri) update({ logoUri: uri });
-                  }}
-                />
-              )}
-
-              <SectionTitle>Cover photos</SectionTitle>
-              <Body muted style={styles.hint}>
-                Up to 3 pictures of your food, straight from your camera roll.
-              </Body>
-              {draft.coverUris.length < 3 ? (
-                <UploadBox
-                  label="Upload cover photos"
-                  onPress={async () => {
-                    const uris = await pickImages(3 - draft.coverUris.length);
-                    if (uris.length)
-                      update({
-                        coverUris: [...draft.coverUris, ...uris].slice(0, 3),
-                      });
-                  }}
-                />
-              ) : null}
-              <View style={styles.covers}>
-                {draft.coverUris.map((uri) => (
-                  <View key={uri}>
-                    <Photo uri={uri} size="thumb" style={styles.cover} />
-                    <Pressable
-                      accessibilityLabel="Remove picture"
-                      style={styles.remove}
-                      onPress={() =>
-                        update({
-                          coverUris: draft.coverUris.filter((u) => u !== uri),
-                        })
-                      }>
-                      <Icon name="close" size={18} color={colors.text} />
-                    </Pressable>
-                  </View>
-                ))}
-              </View>
-
-              <SectionTitle>Your story</SectionTitle>
-              <Body muted style={styles.hint}>
-                Foodies love knowing who’s cooking. Share where your recipes come from.
-              </Body>
-              <View style={styles.storyRow}>
+            <FormSection title="Your look" note="Your logo and color carry through your page and your Instagram Story card.">
+              <View style={styles.look}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={draft.chefPhotoUri ? 'Change your photo' : 'Add your photo'}
-                  onPress={async () => {
-                    const [uri] = await pickImages(1);
-                    if (uri) update({ chefPhotoUri: uri });
-                  }}>
-                  <ChefAvatar name={draft.chefName || 'Chef'} photoUri={draft.chefPhotoUri} size={76} />
-                  <View style={styles.avatarBadge}>
-                    <Icon name="camera-plus-outline" size={14} color={colors.onGold} />
-                  </View>
+                  accessibilityLabel={draft.logoUri ? 'Change logo' : 'Upload logo'}
+                  onPress={() => void chooseLogo()}
+                  style={({ pressed }) => [styles.logo, pressed && { opacity: 0.7 }]}>
+                  {draft.logoUri ? (
+                    <Image source={photoSource(draft.logoUri, 'thumb')} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  ) : (
+                    <>
+                      <Icon name="image-plus" size={26} color={colors.gold} />
+                      <Text style={styles.logoText}>Logo</Text>
+                    </>
+                  )}
                 </Pressable>
-                <Body muted style={{ flex: 1, fontSize: 13, lineHeight: 19 }}>
-                  A warm, well-lit photo of you in your kitchen builds trust instantly.
-                </Body>
+                <View style={{ flex: 1, gap: 12 }}>
+                  <Text style={styles.accentName}>
+                    {KITCHEN_ACCENTS.find((a) => a.id === (draft.accent ?? DEFAULT_ACCENT))?.label}
+                  </Text>
+                  <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Accent color">
+                    {KITCHEN_ACCENTS.map((a) => {
+                      const on = (draft.accent ?? DEFAULT_ACCENT) === a.id;
+                      return (
+                        <Pressable
+                          key={a.id}
+                          accessibilityRole="radio"
+                          accessibilityLabel={a.label}
+                          accessibilityState={{ checked: on }}
+                          onPress={() => update({ accent: a.id })}
+                          style={[styles.swatch, on && { borderColor: a.color }]}>
+                          <View style={[styles.swatchFill, { backgroundColor: a.color }]}>
+                            {on ? <Icon name="check" size={17} color={colors.ink} /> : null}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
               </View>
+            </FormSection>
+
+            <FormSection title="You" note="Neighbors buy from people. Say where your recipes come from.">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={draft.chefPhotoUri ? 'Change your photo' : 'Add your photo'}
+                onPress={() => void chooseMe()}
+                style={({ pressed }) => [styles.me, pressed && { opacity: 0.7 }]}>
+                <ChefAvatar name={draft.chefName || 'Chef'} photoUri={draft.chefPhotoUri} size={92} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={styles.meTitle}>{draft.chefPhotoUri ? 'Looking good' : 'Add your photo'}</Text>
+                  <Body muted style={styles.small}>
+                    {draft.chefPhotoUri ? 'Tap to change it.' : 'Warm light, in your kitchen, builds trust instantly.'}
+                  </Body>
+                </View>
+              </Pressable>
               <TextField
                 label={`Your story (${draft.chefBio.length}/${BIO_MAX})`}
                 placeholder="I learned to cook in my grandmother’s kitchen…"
@@ -342,75 +334,32 @@ export default function RestaurantInformation() {
                 onChangeText={(chefBio) => update({ chefBio })}
               />
               {draft.introVideoUri ? (
-                <View>
-                  <IntroVideo
-                    uri={draft.introVideoUri}
-                    chefName={draft.chefName || 'you'}
-                    style={styles.introPreview}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Remove video"
-                    style={[styles.remove, { top: spacing.sm, right: spacing.sm }]}
-                    onPress={() => update({ introVideoUri: undefined })}>
-                    <Icon name="close" size={18} color={colors.text} />
-                  </Pressable>
+                <View style={styles.introPreview}>
+                  <IntroVideo uri={draft.introVideoUri} chefName={draft.chefName || 'you'} style={{ width: '100%', aspectRatio: 4 / 5 }} />
+                  <PhotoButton icon="close" label="Remove video" onPress={() => update({ introVideoUri: undefined })} />
                 </View>
               ) : (
-                <UploadBox
-                  label={`Add a ${INTRO_VIDEO_SECONDS}-second hello (optional)`}
+                <UploadTile
+                  icon="play"
+                  label={`Add a ${INTRO_VIDEO_SECONDS}-second hello`}
+                  hint="Say hi and show your kitchen. It plays quietly on your page until someone taps for sound."
                   onPress={async () => {
                     const uri = await pickIntroVideo();
                     if (uri) update({ introVideoUri: uri });
                   }}
                 />
               )}
-              <Body muted style={{ fontSize: 13, marginTop: -spacing.sm }}>
-                Say hi and show your kitchen. It plays quietly on your page until someone taps for sound.
-              </Body>
+            </FormSection>
+
+            <FormSection title="A few extras" onLayout={(e) => {
+                tops.current.extras = e.nativeEvent.layout.y;
+              }}>
               <PickerField
                 label="Typical prep time"
                 placeholder="How long does an order take?"
                 value={`About ${draft.prepMinutes} minutes`}
                 onPress={() => setSheet('prep')}
               />
-
-              <SectionTitle>Make it yours</SectionTitle>
-              <Body muted style={styles.hint}>
-                Your page keeps Manna’s layout, so customers always know where everything is. These are yours.
-              </Body>
-              <TextField
-                label={`Tagline (${(draft.tagline ?? '').length}/${TAGLINE_MAX})`}
-                placeholder="Small-batch sourdough, baked Saturdays"
-                maxLength={TAGLINE_MAX}
-                value={draft.tagline ?? ''}
-                onChangeText={(tagline) => update({ tagline })}
-              />
-              <View style={{ gap: spacing.sm }}>
-                <FieldLabel>Accent color</FieldLabel>
-                <View style={styles.swatches} accessibilityRole="radiogroup">
-                  {KITCHEN_ACCENTS.map((a) => {
-                    const on = (draft.accent ?? DEFAULT_ACCENT) === a.id;
-                    return (
-                      <Pressable
-                        key={a.id}
-                        accessibilityRole="radio"
-                        accessibilityLabel={a.label}
-                        accessibilityState={{ checked: on }}
-                        onPress={() => update({ accent: a.id })}
-                        style={[styles.swatch, on && { borderColor: a.color }]}>
-                        <View style={[styles.swatchFill, { backgroundColor: a.color }]}>
-                          {on ? <Icon name="check" size={16} color={colors.bg} /> : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <Body muted style={{ fontSize: 13 }}>
-                  {KITCHEN_ACCENTS.find((a) => a.id === (draft.accent ?? DEFAULT_ACCENT))?.label}. Used on your kitchen
-                  page and your Instagram Story card.
-                </Body>
-              </View>
               <TextField
                 label="Instagram (optional)"
                 placeholder="@yourkitchen"
@@ -426,40 +375,33 @@ export default function RestaurantInformation() {
                 error={errors.instagram}
               />
               {draft.status === 'live' ? null : (
-                <TextField
-                  label="Invite code (optional)"
-                  placeholder="SUSIES-7K2Q"
-                  icon="ticket-percent"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  value={draft.referredBy ?? ''}
-                  onChangeText={(text) => update({ referredBy: text.toUpperCase().replace(/\s/g, '') })}
-                  error={errors.invite}
-                />
+                <>
+                  <TextField
+                    label="Invite code (optional)"
+                    placeholder="SUSIES-7K2Q"
+                    icon="ticket-percent"
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    value={draft.referredBy ?? ''}
+                    onChangeText={(text) => update({ referredBy: text.toUpperCase().replace(/\s/g, '') })}
+                    error={errors.invite}
+                  />
+                  <Body muted style={styles.small}>
+                    Did a cook invite you? Enter their code, and you’ll both get a month with no Manna fee when your
+                    kitchen opens.
+                  </Body>
+                </>
               )}
-              {draft.status === 'live' || errors.invite ? null : (
-                <Body muted style={{ fontSize: 13, marginTop: -spacing.sm }}>
-                  Did a cook invite you? Enter their code, and you’ll both get a month with no Manna fee when your
-                  kitchen opens.
-                </Body>
-              )}
-            </>
-          ) : (
-            <>
-              <SectionTitle style={{ marginTop: spacing.sm }}>Where and when you cook</SectionTitle>
-              <PickerField
-                label="State"
-                placeholder="Choose your state"
-                value={stateName(kitchenState)}
-                onPress={() => setSheet('state')}
-              />
-              {stateOpen ? null : (
-                <Body muted style={{ fontSize: 13, marginTop: -spacing.sm }}>
-                  {isComingSoon(kitchenState)
-                    ? `Manna is opening in ${stateName(kitchenState)} soon. Set up your kitchen now, and you can open it the day ${stateName(kitchenState)} launches.`
-                    : `Manna isn’t open in ${stateName(kitchenState)} yet; it’s in ${OPEN_STATE_NAMES} for now. Save your kitchen, and you can open it as soon as Manna launches in ${stateName(kitchenState)}.`}
-                </Body>
-              )}
+            </FormSection>
+          </>
+        ) : (
+          <>
+            <FormSection
+              title="Pickup spot"
+              note="Customers see only your neighborhood. Your address is shared once you accept their order."
+              onLayout={(e) => {
+                tops.current.place = e.nativeEvent.layout.y;
+              }}>
               <TextField
                 label="Pickup address"
                 placeholder="Street address"
@@ -504,6 +446,19 @@ export default function RestaurantInformation() {
                   error={errors.areaCode}
                 />
               </View>
+              <PickerField
+                label="State"
+                placeholder="Choose your state"
+                value={stateName(kitchenState)}
+                onPress={() => setSheet('state')}
+              />
+              {stateOpen ? null : (
+                <Body muted style={styles.small}>
+                  {isComingSoon(kitchenState)
+                    ? `Manna is opening in ${stateName(kitchenState)} soon. Set up your kitchen now, and you can open it the day ${stateName(kitchenState)} launches.`
+                    : `Manna isn’t open in ${stateName(kitchenState)} yet; it’s in ${OPEN_STATE_NAMES} for now. Save your kitchen, and you can open it as soon as Manna launches in ${stateName(kitchenState)}.`}
+                </Body>
+              )}
               <TextField
                 label="Neighborhood or area"
                 placeholder={zipCity ?? 'College Park'}
@@ -515,23 +470,16 @@ export default function RestaurantInformation() {
               {areaIdeas.length ? (
                 <View style={styles.areaIdeas}>
                   {areaIdeas.map((n) => (
-                    <Chip
-                      key={n}
-                      label={n}
-                      selected={draft.neighborhood === n}
-                      onPress={() => update({ neighborhood: n })}
-                    />
+                    <Chip key={n} label={n} selected={draft.neighborhood === n} onPress={() => update({ neighborhood: n })} />
                   ))}
                 </View>
               ) : null}
-              <Body muted style={{ fontSize: 13 }}>
-                Customers see only your neighborhood or area. Your address is shared with a customer once you accept
-                their order.
-              </Body>
+            </FormSection>
+
+            <FormSection title="Finding your door" note="Shared with the address, so nobody rings the wrong bell.">
               <TextField
                 label="Pickup instructions (optional)"
                 placeholder="Cooler on the porch, ring once."
-                icon="home-heart"
                 maxLength={140}
                 value={draft.pickupInstructions ?? ''}
                 onChangeText={(pickupInstructions) => update({ pickupInstructions })}
@@ -539,30 +487,25 @@ export default function RestaurantInformation() {
               {draft.pickupPhotoUri ? (
                 <View>
                   <Photo uri={draft.pickupPhotoUri} size="card" style={styles.pickupPhoto} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Remove pickup spot photo"
-                    style={[styles.remove, { top: spacing.sm, right: spacing.sm }]}
-                    onPress={() => update({ pickupPhotoUri: undefined })}>
-                    <Icon name="close" size={18} color={colors.text} />
-                  </Pressable>
+                  <PhotoButton icon="close" label="Remove pickup spot photo" onPress={() => update({ pickupPhotoUri: undefined })} />
                 </View>
               ) : (
-                <UploadBox
+                <UploadTile
+                  icon="camera-plus-outline"
                   label="Add a photo of your pickup spot"
+                  hint="Your door, gate or cooler."
                   onPress={async () => {
                     const [uri] = await pickImages(1, [4, 3]);
                     if (uri) update({ pickupPhotoUri: uri });
                   }}
                 />
               )}
-              <Body muted style={{ fontSize: 13, marginTop: -spacing.sm }}>
-                Your door, gate or cooler, so customers know they’re in the right place. Shared with the address once
-                you accept an order.
-              </Body>
+            </FormSection>
 
-              <SectionTitle>How you take orders</SectionTitle>
-              <View style={{ gap: spacing.sm }}>
+            <FormSection title="How you take orders" onLayout={(e) => {
+                tops.current.orders = e.nativeEvent.layout.y;
+              }}>
+              <View style={{ gap: 10 }} accessibilityRole="radiogroup">
                 {(
                   [
                     [
@@ -580,71 +523,31 @@ export default function RestaurantInformation() {
                       accessibilityRole="radio"
                       accessibilityState={{ checked: on }}
                       onPress={() => update({ orderMode: mode })}
-                      style={[styles.mode, on && styles.modeOn]}>
-                      <Icon
-                        name={on ? 'check-circle' : 'checkbox-blank-circle-outline'}
-                        size={22}
-                        color={on ? colors.gold : colors.border}
-                      />
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={styles.modeTitle}>{title}</Text>
-                        <Text style={styles.modeBody}>{body}</Text>
-                      </View>
+                      style={({ pressed }) => [styles.mode, on && styles.modeOn, pressed && { opacity: 0.85 }]}>
+                      <Text style={[styles.modeTitle, on && { color: colors.ink }]}>{title}</Text>
+                      <Text style={[styles.modeBody, on && { color: colors.inkMuted }]}>{body}</Text>
                     </Pressable>
                   );
                 })}
               </View>
 
               {bakeDayMode ? (
-                <>
-                  <SectionTitle>Your bake days</SectionTitle>
-                  <BakeDaysEditor
-                    value={draft.bakeDays ?? []}
-                    onChange={(bakeDays) => update({ bakeDays })}
-                    error={errors.days}
-                  />
-                </>
+                <BakeDaysEditor
+                  value={draft.bakeDays ?? []}
+                  onChange={(bakeDays) => update({ bakeDays })}
+                  error={errors.days}
+                />
               ) : (
                 <>
-                  <View style={styles.sectionHeader}>
-                    <SectionTitle>Working days</SectionTitle>
+                  <View style={styles.daysTop}>
+                    <Text style={styles.subTitle}>Working days</Text>
                     <TextLink
-                      title={allSelected ? 'Clear All' : 'Select All'}
-                      onPress={() =>
-                        update({
-                          workingDays: allSelected ? [] : [...WEEKDAYS],
-                        })
-                      }
-                      style={{ marginTop: spacing.md }}
+                      title={allSelected ? 'Clear all' : 'Select all'}
+                      onPress={() => update({ workingDays: allSelected ? [] : [...WEEKDAYS] })}
                     />
                   </View>
-                  <View style={styles.days}>
-                    {[WEEKDAYS.slice(0, 4), WEEKDAYS.slice(4)].map((column) => (
-                      <View key={column[0]} style={styles.dayColumn}>
-                        {column.map((day) => {
-                          const on = draft.workingDays.includes(day);
-                          return (
-                            <Pressable
-                              key={day}
-                              accessibilityRole="checkbox"
-                              accessibilityState={{ checked: on }}
-                              onPress={() => toggleDay(day)}
-                              style={styles.day}>
-                              <Icon
-                                name={on ? 'check-circle' : 'checkbox-blank-circle-outline'}
-                                size={26}
-                                color={on ? colors.gold : colors.border}
-                              />
-                              <Text style={styles.dayText}>{capitalize(day)}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    ))}
-                  </View>
+                  <DayPicker multiple selected={draft.workingDays} onPress={toggleDay} />
                   {errors.days ? <Text style={styles.error}>{errors.days}</Text> : null}
-
-                  <SectionTitle>{splitHours ? 'Usual hours' : 'Hours'}</SectionTitle>
                   <View style={styles.pair}>
                     <PickerField
                       containerStyle={{ flex: 1 }}
@@ -663,24 +566,25 @@ export default function RestaurantInformation() {
                       onPress={() => setSheet('close')}
                     />
                   </View>
-                  <Body muted style={styles.hint}>
+                  <Body muted style={styles.small}>
                     Closing after midnight? Pick an earlier close time, like 6:00 PM to 2:00 AM.
                   </Body>
-
-                  <View style={styles.splitRow}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.splitTitle}>Different hours on some days</Text>
-                      <Text style={styles.splitBody}>For example, shorter Saturdays or a late Friday.</Text>
-                    </View>
-                    <Toggle
-                      accessibilityLabel="Different hours on some days"
-                      value={splitHours}
-                      onValueChange={(on) => {
-                        setSplitHours(on);
-                        if (!on) update({ dayHours: {} });
-                      }}
+                  <Group>
+                    <ListRow
+                      label="Different hours on some days"
+                      detail="For example, shorter Saturdays or a late Friday."
+                      trailing={
+                        <Toggle
+                          accessibilityLabel="Different hours on some days"
+                          value={splitHours}
+                          onValueChange={(on) => {
+                            setSplitHours(on);
+                            if (!on) update({ dayHours: {} });
+                          }}
+                        />
+                      }
                     />
-                  </View>
+                  </Group>
                   {splitHours
                     ? WEEKDAYS.filter((d) => draft.workingDays.includes(d)).map((day) => {
                         const own = draft.dayHours?.[day];
@@ -713,46 +617,41 @@ export default function RestaurantInformation() {
                   {errors.hours ? <Text style={styles.error}>{errors.hours}</Text> : null}
                 </>
               )}
+            </FormSection>
 
-              <SectionTitle>Find me in person (optional)</SectionTitle>
-              <Body muted style={styles.hint}>
-                Sell at a market or a coffee shop pop-up? Add it so customers can find you there too.
-              </Body>
-              {(draft.inPerson ?? []).map((spot, i) => (
-                <View key={`${spot.place}-${i}`} style={styles.spotRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.spotPlace}>{spot.place}</Text>
-                    <Text style={styles.spotWhen}>{spot.when}</Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${spot.place}`}
-                    hitSlop={10}
-                    onPress={() =>
-                      update({
-                        inPerson: (draft.inPerson ?? []).filter((_, j) => j !== i),
-                      })
-                    }>
-                    <Icon name="close" size={18} color={colors.textMuted} />
-                  </Pressable>
-                </View>
-              ))}
+            <FormSection
+              title="Find me in person"
+              note="Optional. Sell at a market or a coffee shop pop-up? Add it so customers can find you there too.">
+              {(draft.inPerson ?? []).length ? (
+                <Group>
+                  {(draft.inPerson ?? []).map((spot, i) => (
+                    <ListRow
+                      key={`${spot.place}-${i}`}
+                      icon="map-marker-outline"
+                      label={spot.place}
+                      detail={spot.when}
+                      trailing={
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove ${spot.place}`}
+                          hitSlop={12}
+                          onPress={() => update({ inPerson: (draft.inPerson ?? []).filter((_, j) => j !== i) })}>
+                          <Icon name="close" size={20} color={colors.textMuted} />
+                        </Pressable>
+                      }
+                    />
+                  ))}
+                </Group>
+              ) : null}
               {(draft.inPerson ?? []).length < 3 ? (
-                <View style={{ gap: spacing.sm }}>
+                <>
                   <TextField
                     label="Where"
                     placeholder="Saturday market, College Park"
-                    icon="map-marker-outline"
                     value={spotPlace}
                     onChangeText={setSpotPlace}
                   />
-                  <TextField
-                    label="When"
-                    placeholder="Saturdays, 8 AM – noon"
-                    icon="clock-outline"
-                    value={spotWhen}
-                    onChangeText={setSpotWhen}
-                  />
+                  <TextField label="When" placeholder="Saturdays, 8 AM – noon" value={spotWhen} onChangeText={setSpotWhen} />
                   <GoldButton
                     title="Add this spot"
                     variant="outline"
@@ -765,15 +664,12 @@ export default function RestaurantInformation() {
                       setSpotWhen('');
                     }}
                   />
-                </View>
+                </>
               ) : null}
-            </>
-          )}
-        </ScrollView>
-        <View style={styles.footer}>
-          <GoldButton title={step === 1 ? 'Next' : 'Save'} chevron onPress={next} />
-        </View>
-      </KeyboardAvoidingView>
+            </FormSection>
+          </>
+        )}
+      </Page>
 
       <OptionSheet
         visible={sheet === 'cuisine'}
@@ -853,7 +749,7 @@ export default function RestaurantInformation() {
       />
       <OptionSheet
         visible={sheet === 'open'}
-        title="Start Time"
+        title="Opens at"
         options={TIME_OPTIONS}
         selected={draft.openTime ? [draft.openTime] : []}
         onSelect={([openTime]) => update({ openTime: openTime ?? '' })}
@@ -861,212 +757,61 @@ export default function RestaurantInformation() {
       />
       <OptionSheet
         visible={sheet === 'close'}
-        title="Close Time"
+        title="Closes at"
         options={TIME_OPTIONS}
         selected={draft.closeTime ? [draft.closeTime] : []}
         onSelect={([closeTime]) => update({ closeTime: closeTime ?? '' })}
         onClose={() => setSheet(null)}
       />
-    </Screen>
-  );
-}
-
-function UploadBox({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.upload}>
-      <Icon name="image-plus" size={24} color={colors.gold} />
-      <Text style={styles.uploadText}>{label}</Text>
-    </Pressable>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  areaIdeas: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: -spacing.xs,
-  },
-  splitRow: {
-    flexDirection: 'row',
+  small: { fontSize: 15, lineHeight: 21 },
+  error: { fontFamily: fonts.medium, color: colors.danger, fontSize: 15, lineHeight: 21 },
+  pair: { flexDirection: 'row', gap: 12 },
+  look: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  logo: {
+    width: 104,
+    height: 104,
+    borderRadius: 30,
+    overflow: 'hidden',
+    backgroundColor: colors.veil,
     alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.sm,
+    justifyContent: 'center',
+    gap: 6,
   },
-  splitTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  splitBody: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  dayHoursRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dayHoursName: {
-    width: 44,
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-    color: colors.ivory,
-  },
+  logoText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
+  accentName: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.6, color: colors.ivory },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: -4 },
+  swatch: { padding: 3, borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
+  swatchFill: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  me: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  meTitle: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.6, color: colors.ivory },
+  introPreview: { width: '70%', borderRadius: radius.lg, overflow: 'hidden' },
+  areaIdeas: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginTop: -4 },
+  pickupPhoto: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg },
+  // The chosen way of taking orders turns to paper.
+  mode: { gap: 5, borderRadius: radius.lg, padding: 20, backgroundColor: colors.veil },
+  modeOn: { backgroundColor: colors.paper },
+  modeTitle: { fontFamily: fonts.display, fontSize: 21, letterSpacing: -0.6, color: colors.ivory },
+  modeBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.textMuted },
+  daysTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
+  subTitle: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.ivory },
+  dayHoursRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dayHoursName: { width: 46, fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
   dayHoursTime: {
     flex: 1,
-    minHeight: 46,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    minHeight: 50,
+    borderRadius: 17,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    backgroundColor: colors.veil,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayHoursOwn: { borderColor: colors.gold },
-  dayHoursText: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },
-  dayHoursDash: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm + 2 },
-  swatch: {
-    padding: 3,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  swatchFill: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  spotRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  spotPlace: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  spotWhen: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  preview: { gap: spacing.sm, marginTop: spacing.sm },
-  storyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatarBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  topTitle: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    letterSpacing: -0.2,
-    color: colors.ivory,
-  },
-  content: {
-    padding: spacing.lg,
-    paddingTop: spacing.sm,
-    gap: spacing.md,
-    paddingBottom: spacing.xl,
-  },
-  hint: { fontSize: 14, marginTop: -spacing.sm },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    paddingTop: spacing.sm,
-  },
-  logoWrap: { alignSelf: 'flex-start' },
-  logo: {
-    width: 110,
-    height: 110,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-  },
-  editBadge: {
-    position: 'absolute',
-    top: -12,
-    right: -12,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  upload: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    minHeight: 56,
-  },
-  uploadText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.gold },
-  covers: { flexDirection: 'row', gap: spacing.lg, paddingTop: spacing.sm },
-  cover: { width: 88, height: 88, borderRadius: radius.sm },
-  pickupPhoto: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md },
-  introPreview: { width: '62%', aspectRatio: 4 / 5 },
-  remove: {
-    position: 'absolute',
-    top: -12,
-    right: -12,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.text,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pair: { flexDirection: 'row', gap: spacing.md },
-  mode: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  modeOn: { borderColor: colors.gold, backgroundColor: colors.surface },
-  modeTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
-  modeBody: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.textMuted,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  days: { flexDirection: 'row' },
-  dayColumn: { flex: 1, gap: spacing.md },
-  day: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 36,
-  },
-  dayText: { fontFamily: fonts.body, fontSize: 18, color: colors.text },
-  error: { fontFamily: fonts.body, color: colors.danger, fontSize: 13 },
+  dayHoursText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, fontVariant: ['tabular-nums'] },
+  dayHoursDash: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
 });

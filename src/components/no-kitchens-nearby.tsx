@@ -6,7 +6,7 @@ import * as haptics from '@/lib/haptics';
 import { shareCookInvite } from '@/lib/share';
 import { colors, fonts, radius, spacing } from '@/theme';
 
-import { EmptyArtwork } from './empty-state';
+import { FoodFan } from './food-fan';
 import { Icon } from './icon';
 import { GoldButton } from './ui';
 
@@ -36,10 +36,10 @@ export function NoKitchensNearby({
   const soon = isComingSoon(state);
   return (
     <View style={styles.wrap}>
-      <EmptyArtwork art="oven" size={112} />
-      <Text style={styles.title}>No kitchens near {area} yet</Text>
+      <FoodFan photos={['demo:cinnamon-rolls', 'demo:country-loaf', 'demo:conchas']} size={120} />
+      <Text style={styles.title}>{area} is next</Text>
       <Text style={styles.body}>
-        Manna is growing one home cook at a time.{' '}
+        No kitchens near you yet. Manna is growing one home cook at a time.{' '}
         {open
           ? `Cooks in ${stateName(state)} can open a kitchen today, so the first ones near you could be days away.`
           : soon
@@ -96,71 +96,47 @@ export function NoKitchensNearby({
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
+  wrap: { alignItems: 'center', gap: 18, paddingTop: spacing.md, paddingBottom: spacing.xl },
   title: {
     fontFamily: fonts.display,
-    fontSize: 26,
-    lineHeight: 30,
+    fontSize: 38,
+    lineHeight: 41,
+    letterSpacing: -1.5,
     color: colors.ivory,
     textAlign: 'center',
+    marginTop: 6,
   },
-  body: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
+  body: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: colors.text, textAlign: 'center' },
   joined: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    gap: 12,
+    padding: 18,
+    borderRadius: radius.lg,
+    backgroundColor: colors.veil,
     alignSelf: 'stretch',
   },
-  joinedText: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.ivory,
-  },
+  joinedText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ivory },
   invite: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
+    gap: 14,
+    padding: 18,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.veil,
     alignSelf: 'stretch',
   },
   inviteIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inviteTitle: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.ivory,
-  },
-  inviteBody: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.textMuted,
-  },
+  inviteTitle: { fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.4, color: colors.ivory },
+  inviteBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textMuted },
   links: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
+  link: { fontFamily: fonts.semibold, fontSize: 16, color: colors.gold },
   dot: { color: colors.textFaint },
 });

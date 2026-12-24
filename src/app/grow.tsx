@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { FadeIn } from '@/components/motion';
-import { BackButton, Body, GoldButton, GoldRule, Heading, Screen, TextField } from '@/components/ui';
+import { Page } from '@/components/page';
+import { Photo } from '@/components/photo';
+import { GoldButton, TextField } from '@/components/ui';
 import { LAUNCH_CITY } from '@/data/neighborhoods';
 import * as haptics from '@/lib/haptics';
 import { isValidContact, newId } from '@/lib/validation';
 import { useFieldErrors } from '@/lib/use-field-errors';
 import { useStore } from '@/state/store';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 
 const PROMISES = [
   'Sell farm-direct to neighbors and to Manna’s home cooks',
@@ -55,50 +56,33 @@ export default function GrowWaitlist() {
 
   if (joined) {
     return (
-      <Screen style={styles.thanks}>
-        <FadeIn style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
-          <View style={styles.seal}>
-            <Icon name="wheat" size={30} color={colors.gold} />
-          </View>
-          <Heading size={30} style={{ textAlign: 'center' }}>
-            You’re on the list
-          </Heading>
-          <Body muted style={{ textAlign: 'center' }}>
-            Thank you, {joined.businessName}. We’ll reach out at {joined.contact} before Manna Mart opens in{' '}
-            {LAUNCH_CITY}.
-          </Body>
-        </FadeIn>
-        <View style={{ alignSelf: 'stretch', gap: spacing.sm }}>
-          <GoldButton title="Explore Manna as a Foodie" onPress={() => router.replace('/choose-role')} />
-        </View>
-      </Screen>
+      <Page
+        title="You’re on the list"
+        intro={`Thank you, ${joined.businessName}. We’ll reach out at ${joined.contact} before Manna Mart opens in ${LAUNCH_CITY}.`}
+        ambient="demo:apricot-jam"
+        footer={<GoldButton title="Explore Manna as a Foodie" onPress={() => router.replace('/choose-role')} />}>
+        <Photo uri="demo:apricot-jam" size="full" style={styles.photo} />
+      </Page>
     );
   }
 
   return (
-    <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <BackButton onPress={() => router.back()} />
-          <View style={{ gap: spacing.sm }}>
-            <Heading>Manna Mart{'\n'}is coming</Heading>
-            <Body muted>
-              Farmers and artisans will sell straight to neighbors and to the home cooks who need their eggs,
-              honey, fruit and flour. Join the waitlist to be one of the first growers.
-            </Body>
+    <Page
+      title="Manna Mart is coming"
+      intro="Farmers and artisans will sell straight to neighbors and to the home cooks who need their eggs, honey, fruit and flour."
+      ambient="demo:apricot-jam"
+      contentStyle={{ gap: 26 }}
+      footer={<GoldButton title="Join the waitlist" onPress={submit} />}>
+      <Photo uri="demo:apricot-jam" size="full" style={styles.photo} />
+      <View style={{ gap: 14 }}>
+        {PROMISES.map((p) => (
+          <View key={p} style={styles.promise}>
+            <Icon name="check" size={20} color={colors.gold} />
+            <Text style={styles.promiseText}>{p}</Text>
           </View>
-
-          <View style={{ gap: spacing.sm }}>
-            {PROMISES.map((p) => (
-              <View key={p} style={styles.promise}>
-                <Icon name="check" size={16} color={colors.gold} />
-                <Text style={styles.promiseText}>{p}</Text>
-              </View>
-            ))}
-          </View>
-          <GoldRule />
-
-          <View style={{ gap: spacing.lg }}>
+        ))}
+      </View>
+          <View style={{ gap: 12 }}>
             <TextField
               label="Farm or business name"
               placeholder="Lake Ivanhoe Honey"
@@ -143,29 +127,12 @@ export default function GrowWaitlist() {
               error={errors.contact}
             />
           </View>
-        </ScrollView>
-        <View style={styles.footer}>
-          <GoldButton title="Join the waitlist" chevron onPress={submit} />
-        </View>
-      </KeyboardAvoidingView>
-    </Screen>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.xl },
-  promise: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  promiseText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.text },
-  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, paddingTop: spacing.sm },
-  thanks: { padding: spacing.lg, justifyContent: 'space-between', paddingVertical: spacing.xxl },
-  seal: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.goldTint,
-  },
+  photo: { width: '100%', height: 230, borderRadius: radius.xl },
+  promise: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  promiseText: { flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 23, letterSpacing: -0.2, color: colors.ivory },
 });

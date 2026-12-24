@@ -1,117 +1,92 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedLogo } from '@/components/animated-logo';
-import { NATIVE_DRIVER } from '@/components/motion';
-import { Body, Eyebrow, GoldButton, GoldRule, Heading, Screen } from '@/components/ui';
+import { FadeIn } from '@/components/motion';
+import { PhotoWall } from '@/components/photo-wall';
+import { Body, GoldButton, Heading } from '@/components/ui';
 import { useStore } from '@/state/store';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, gutter } from '@/theme';
+import type { Role } from '@/types';
 
-const SLIDES = [
-  {
-    key: 'foodie',
-    eyebrow: 'For the Foodie',
-    title: 'Homemade, from the kitchen next door',
-    body: 'Home-cooked plates, breads and sweets from neighbors who cook at home. Order ahead and pick up nearby.',
-  },
-  {
-    key: 'chef',
-    eyebrow: 'For the Culinary Entrepreneur',
-    title: 'Your kitchen.\nYour storefront.',
-    body: 'Sell what you bake to your neighbors and your followers. Paid upfront, picked up at the time you set. You keep 95% of every sale and every tip.',
-  },
+const WALL = [
+  'demo:cinnamon-rolls',
+  'demo:country-loaf',
+  'demo:peach-cobbler',
+  'demo:conchas',
+  'demo:olive-oil-cake',
+  'demo:apricot-jam',
+  'demo:brownies',
+  'demo:pound-cake',
+  'demo:biscuits',
+  'demo:cookies',
+  'demo:granola',
+  'demo:banana-bread',
 ];
 
+/** The front door: Manna's food drifting by, and the two ways in. */
 export default function Welcome() {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { dispatch } = useStore();
-  const [page, setPage] = useState(0);
-  const scroller = useRef<ScrollViewInstance>(null);
-  const [fade] = useState(() => new Animated.Value(0));
-  const isLast = page === SLIDES.length - 1;
-  const logoSize = Math.min(width * 0.72, height * 0.36, 320);
 
-  useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 900, delay: 500, useNativeDriver: NATIVE_DRIVER }).start();
-  }, [fade]);
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setPage(Math.round(e.nativeEvent.contentOffset.x / width));
-  };
-
-  const next = () => {
-    if (!isLast) {
-      scroller.current?.scrollTo({ x: width * (page + 1), animated: true });
-      return;
-    }
+  const start = (role: Role) => {
     dispatch({ type: 'completeWelcome' });
-    router.replace('/choose-role');
+    dispatch({ type: 'chooseRole', role });
+    // Customers look around first and sign in when they order; cooks sign in to set up their kitchen.
+    router.push(role === 'foodie' ? '/location' : '/login');
   };
 
   return (
-    <Screen style={{ backgroundColor: colors.black }}>
-      <View style={styles.logo}>
-        <AnimatedLogo size={logoSize} />
-      </View>
-
-      <Animated.View style={{ opacity: fade }}>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onScroll}
-        onScroll={onScroll}
-        scrollEventThrottle={64}
-        style={{ flexGrow: 0 }}>
-        {SLIDES.map((slide) => (
-          <View key={slide.key} style={[styles.slide, { width }]}>
-            <Eyebrow style={styles.center}>{slide.eyebrow}</Eyebrow>
-            <Heading size={30} style={styles.center}>
-              {slide.title}
-            </Heading>
-            <GoldRule style={{ alignSelf: 'center' }} />
-            <Body muted style={styles.center}>
-              {slide.body}
-            </Body>
-          </View>
-        ))}
-      </ScrollView>
-      </Animated.View>
-
-      <View style={styles.footer}>
-        <View style={styles.dots}>
-          {SLIDES.map((s, i) => (
-            <View key={s.key} style={[styles.dot, i === page && styles.dotActive]} />
-          ))}
+    <View style={styles.root}>
+      <PhotoWall photos={WALL} />
+      <LinearGradient
+        colors={['rgba(10,9,8,0.35)', 'rgba(10,9,8,0.3)', 'rgba(10,9,8,0.93)', colors.bg]}
+        locations={[0, 0.25, 0.6, 0.76]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+        <View style={styles.logo}>
+          <AnimatedLogo size={Math.min(230, height * 0.26)} />
         </View>
-        <GoldButton
-          title={isLast ? 'Choose your experience' : 'Continue'}
-          variant="primary"
-          chevron
-          onPress={next}
-        />
+        <FadeIn style={{ gap: 12 }}>
+          <Heading size={height < 700 ? 34 : 39} style={styles.title}>
+            Homemade, from the kitchen next door
+          </Heading>
+          <Body style={styles.body}>
+            Breads, sweets and home-cooked plates from neighbors who love to cook. Order ahead, pick up nearby.
+          </Body>
+        </FadeIn>
+        <View style={{ gap: 10 }}>
+          <GoldButton title="Find food near me" onPress={() => start('foodie')} />
+          <GoldButton title="Sell what I cook" variant="outline" onPress={() => start('chef')} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              dispatch({ type: 'completeWelcome' });
+              router.push('/grow');
+            }}
+            hitSlop={6}
+            style={({ pressed }) => [styles.grow, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.growText}>
+              Farmer or artisan? <Text style={{ color: colors.gold }}>Join the waitlist</Text>
+            </Text>
+          </Pressable>
+        </View>
       </View>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 180 },
-  slide: { paddingHorizontal: spacing.xl, gap: spacing.md, justifyContent: 'center' },
-  center: { textAlign: 'center' },
-  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
-  dotActive: { width: 28, backgroundColor: colors.gold },
+  root: { flex: 1, backgroundColor: colors.bg },
+  content: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: gutter + 4, gap: 26 },
+  logo: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  title: { textAlign: 'center', letterSpacing: -1.6 },
+  body: { textAlign: 'center', fontSize: 17, lineHeight: 25, color: colors.text },
+  grow: { alignItems: 'center', paddingVertical: 10 },
+  growText: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
 });

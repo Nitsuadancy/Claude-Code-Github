@@ -1,13 +1,18 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { DateBlock } from '@/components/date-block';
+import { EmptyState } from '@/components/empty-state';
+import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
-import { Icon } from '@/components/icon';
+import { PressableScale } from '@/components/motion';
+import { Photo } from '@/components/photo';
 import { ProLocked, useProKitchen } from '@/components/pro-gate';
-import { Body, GoldButton, SectionTitle } from '@/components/ui';
+import { GoldButton } from '@/components/ui';
 import { formatDropDeadline, formatDropPickup } from '@/lib/drops';
+import { temptingPhotos } from '@/lib/taste';
 import { useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { Drop, Restaurant } from '@/types';
 
 const PITCH =
@@ -31,6 +36,7 @@ function DropsScreen({ restaurant }: { restaurant: Restaurant }) {
   return (
     <FormScreen
       title="Drops"
+      intro={drops.length ? 'One-off menus with their own pickup day and deadline. Send an alert when one opens.' : undefined}
       footer={
         <GoldButton
           title="New drop"
@@ -38,64 +44,63 @@ function DropsScreen({ restaurant }: { restaurant: Restaurant }) {
           onPress={() => router.push({ pathname: '/chef/drop/[id]', params: { id: 'new' } })}
         />
       }>
-      <Body muted>
-        A drop is a one-off menu with its own pickup day and order deadline. It shows on your kitchen page and in the
-        Drops row on the home screen. Tip: send an alert when it opens.
-      </Body>
       {drops.length === 0 ? (
-        <View style={styles.empty}>
-          <Icon name="calendar-clock" size={28} color={colors.gold} />
-          <Text style={styles.emptyTitle}>No drops yet</Text>
-          <Body muted style={{ textAlign: 'center', fontSize: 14 }}>
-            Holiday pies, a summer jam batch, a once-a-month bread: make it a drop and give people a reason to order now.
-          </Body>
-        </View>
+        <EmptyState
+          photos={temptingPhotos([restaurant])}
+          title="Give people a reason to order now"
+          body="Holiday pies, a summer jam batch, a once-a-month bread. Name it, pick the day, and it shows on your kitchen page and the home screen."
+        />
       ) : null}
-      {live.length ? <SectionTitle>Coming up</SectionTitle> : null}
-      {live.map((d) => (
-        <DropRow key={d.id} drop={d} orders={ordersFor(d)} now={now} />
-      ))}
-      {past.length ? <SectionTitle>Past drops</SectionTitle> : null}
-      {past.map((d) => (
-        <DropRow key={d.id} drop={d} orders={ordersFor(d)} now={now} />
-      ))}
+      {live.length ? (
+        <FormSection title="Coming up">
+          {live.map((d) => (
+            <DropRow key={d.id} drop={d} restaurant={restaurant} orders={ordersFor(d)} now={now} />
+          ))}
+        </FormSection>
+      ) : null}
+      {past.length ? (
+        <FormSection title="Past drops">
+          {past.map((d) => (
+            <DropRow key={d.id} drop={d} restaurant={restaurant} orders={ordersFor(d)} now={now} />
+          ))}
+        </FormSection>
+      ) : null}
     </FormScreen>
   );
 }
 
-function DropRow({ drop, orders, now }: { drop: Drop; orders: number; now: Date }) {
+function DropRow({ drop, restaurant, orders, now }: { drop: Drop; restaurant: Restaurant; orders: number; now: Date }) {
   const open = new Date(drop.closesAt) > now;
   const done = new Date(drop.pickupEnd) <= now;
+  const photo = restaurant.menu.find((m) => drop.itemIds.includes(m.id) && m.photoUri)?.photoUri;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={`${drop.title}. ${open ? 'Taking orders' : done ? 'Done' : 'Orders closed'}, ${orders} ${orders === 1 ? 'order' : 'orders'}`}
       onPress={() => router.push({ pathname: '/chef/drop/[id]', params: { id: drop.id } })}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[styles.status, { color: open ? colors.success : colors.textMuted }]}>
-          {open ? 'Taking orders' : done ? 'Done' : 'Orders closed'} · {orders} {orders === 1 ? 'order' : 'orders'}
-        </Text>
-        <Text style={styles.title}>{drop.title}</Text>
-        <Text style={styles.meta}>{formatDropPickup(drop, now)}</Text>
-        {open ? <Text style={styles.meta}>{formatDropDeadline(drop, now)}</Text> : null}
+      style={styles.card}>
+      {done || !photo ? null : <Photo uri={photo} size="card" style={styles.photo} />}
+      <View style={styles.body}>
+        <DateBlock date={drop.pickupStart} now={now} tone={done ? 'veil' : 'paper'} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.title}>{drop.title}</Text>
+          <Text style={styles.meta}>{formatDropPickup(drop, now)}</Text>
+          {open ? <Text style={styles.meta}>{formatDropDeadline(drop, now)}</Text> : null}
+          <Text style={[styles.status, open && { color: colors.goldBright }]}>
+            {orders} {orders === 1 ? 'order' : 'orders'}
+            {open ? ' so far' : done ? '' : ' · orders closed'}
+          </Text>
+        </View>
       </View>
-      <Icon name="chevron-right" size={18} color={colors.textMuted} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ivory },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
-  status: { fontFamily: fonts.semibold, fontSize: 12 },
-  title: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  card: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.veil },
+  photo: { width: '100%', aspectRatio: 2.1 },
+  body: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
+  title: { fontFamily: fonts.display, fontSize: 21, lineHeight: 25, letterSpacing: -0.6, color: colors.ivory },
+  meta: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.textMuted },
+  status: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.textMuted, marginTop: 2 },
 });

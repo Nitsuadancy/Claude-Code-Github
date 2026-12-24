@@ -1,64 +1,56 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AccountSettings } from '@/components/account-settings';
+import { BakeDayCard } from '@/components/bake-day-card';
 import { VerifiedSeal } from '@/components/chef';
 import { PrepList, WeeklyChart } from '@/components/chef-insights';
-import { MessageButton } from '@/components/message-button';
-import { OrderCard } from '@/components/order-card';
-import { BakeDayCard } from '@/components/bake-day-card';
 import { FirstOrders } from '@/components/first-orders';
-import { PayoutsCard } from '@/components/payouts-card';
+import { Icon } from '@/components/icon';
+import { KitchenTicket } from '@/components/kitchen-ticket';
+import { Group, ListRow } from '@/components/list';
+import { Glass } from '@/components/material';
+import { PressableScale } from '@/components/motion';
 import { PageStrength } from '@/components/page-strength';
-import { pageStrength } from '@/lib/setup';
-import { registerForPush } from '@/lib/push';
-import { supabase } from '@/lib/supabase';
+import { PayoutsCard } from '@/components/payouts-card';
 import { Photo } from '@/components/photo';
 import { PinnedUpdate } from '@/components/pinned-update';
 import { usePullToRefresh } from '@/components/pull-to-refresh';
-import { TodayMenu } from '@/components/today-menu';
-import { UpdateComposer } from '@/components/update-composer';
 import { RatingSummary, ReviewCard } from '@/components/reviews';
-import {
-  Body,
-  Eyebrow,
-  Heading,
-  type IconName,
-  Screen,
-  SectionHeader,
-  Toggle,
-} from '@/components/ui';
+import { TodayMenu } from '@/components/today-menu';
+import { Body, Heading, IconCircleButton, type IconName, Rays, Toggle, Wordmark } from '@/components/ui';
 import { accentColor } from '@/data/accents';
+import { PRO_FEATURES } from '@/data/pro';
 import { confirmAction, notify } from '@/lib/alert';
-import * as haptics from '@/lib/haptics';
 import { bakeDayDate, nextBakeDayStatus, upcomingBakeDays } from '@/lib/bake-days';
-import { firstOrderSteps, type FirstOrderStep } from '@/lib/launch';
+import { newRequests } from '@/lib/custom-orders';
 import { formatTime, hoursOn, isOpenAt, nextOpening, WEEKDAYS } from '@/lib/hours';
 import { prepList, weeklyEarnings } from '@/lib/insights';
+import { firstOrderSteps, type FirstOrderStep } from '@/lib/launch';
 import { formatCents } from '@/lib/money';
+import { chatState } from '@/lib/order-chat';
+import { isBakeDayKitchen } from '@/lib/ordering';
+import { endedWithoutSale, formatMonthDay, isActive, ORDER_STATUS_LABEL } from '@/lib/orders';
 import { kitchenFeeNote, kitchenPayout } from '@/lib/pricing';
 import { hasPro } from '@/lib/pro';
+import { registerForPush } from '@/lib/push';
 import { creditLine } from '@/lib/referrals';
-import { newRequests } from '@/lib/custom-orders';
-import { PRO_FEATURES } from '@/data/pro';
-import { chatState } from '@/lib/order-chat';
-import { canPostOrderUpdate, ORDER_UPDATE_MAX, orderUpdates } from '@/lib/order-updates';
-import { formatClock, isActive, KITCHEN_ACTION_LABEL } from '@/lib/orders';
-import { isBakeDayKitchen } from '@/lib/ordering';
+import { pageStrength } from '@/lib/setup';
 import { shareKitchen } from '@/lib/share';
+import { supabase } from '@/lib/supabase';
 import { newId } from '@/lib/validation';
-import { NEXT_STATUSES, storedKitchen } from '@/state/reducer';
+import { storedKitchen } from '@/state/reducer';
 import { useMyRestaurant, useReviews, useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, gutter, radius } from '@/theme';
 import type { Order, Restaurant } from '@/types';
-import { Icon } from '@/components/icon';
-import { EmptyArtwork } from '@/components/empty-state';
 
+/** The cook's day: orders to make as paper tickets, then money, menu and ways to grow. */
 export default function ChefDashboard() {
   const { state, dispatch } = useStore();
   const restaurant = useMyRestaurant();
-  const [showAccount, setShowAccount] = useState(false);
+  const insets = useSafeAreaInsets();
   const reviews = useReviews(restaurant?.id);
   const refreshControl = usePullToRefresh();
   const isLive = restaurant?.status === 'live';
@@ -111,215 +103,122 @@ export default function ChefDashboard() {
     }
   };
 
+  const cover = restaurant.coverUris[0];
+  const viewPage = () => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id, preview: '1' } });
+
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl}>
-        <View style={{ gap: spacing.xs }}>
-          <Eyebrow>Welcome back, {state.user?.name.split(' ')[0]}</Eyebrow>
-          <Heading size={34}>{restaurant.name}</Heading>
-          <View style={styles.verifyRow}>
-            {restaurant.verified ? (
-              <>
-                <VerifiedSeal />
-                <Text style={styles.verifyText}>Verified kitchen</Text>
-              </>
-            ) : (
-              <>
-                <Icon name="progress-clock" size={16} color={colors.textMuted} />
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} refreshControl={refreshControl}>
+        <View style={{ minHeight: insets.top + 340 }}>
+          {cover ? (
+            <Photo uri={cover} size="full" style={StyleSheet.absoluteFill} />
+          ) : (
+            <Rays size={560} opacity={0.3} style={{ top: -170 }} />
+          )}
+          <LinearGradient
+            colors={['rgba(10,9,8,0.5)', 'rgba(10,9,8,0.12)', 'rgba(10,9,8,0.72)', colors.bg]}
+            locations={[0, 0.3, 0.72, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[styles.bar, { paddingTop: insets.top + 10 }]}>
+            <Wordmark width={98} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <IconCircleButton icon="eye-outline" label="View my kitchen page" onPress={viewPage} />
+              <IconCircleButton icon="account-outline" label="Account" onPress={() => router.push('/chef/account')} />
+            </View>
+          </View>
+          <View style={styles.hero}>
+            <View style={{ gap: 6 }}>
+              <Heading size={42} style={{ letterSpacing: -1.7 }}>
+                {restaurant.name}
+              </Heading>
+              {restaurant.verified ? (
+                <View style={styles.verify}>
+                  <VerifiedSeal />
+                  <Text style={styles.verifyText}>Verified kitchen</Text>
+                </View>
+              ) : (
                 <Text style={styles.verifyText}>
                   Verification pending. The Manna team will review your documents.
                 </Text>
-              </>
+              )}
+            </View>
+            {bakeDayKitchen ? (
+              <BakeDayCard
+                status={bakeStatus}
+                skipped={skippedDays}
+                accepting={restaurant.acceptingOrders}
+                now={now}
+                onToggleAccepting={(accepting) => dispatch({ type: 'setAcceptingOrders', restaurantId: restaurant.id, accepting })}
+                onSkip={(day, count) => {
+                  if (count > 0) {
+                    notify(
+                      'You have orders for that day',
+                      `${count} ${count === 1 ? 'customer has' : 'customers have'} already ordered for ${bakeDayDate(day, now)}. Bake for them, or decline their orders below before skipping.`,
+                    );
+                    return;
+                  }
+                  confirmAction(
+                    `Skip ${bakeDayDate(day, now)}?`,
+                    'Customers won’t be able to order for that day. Your other bake days stay open.',
+                    'Skip it',
+                    () => saveKitchen({ skippedBakeDays: [...(restaurant.skippedBakeDays ?? []), day.date] }),
+                    'Keep it',
+                  );
+                }}
+                onUnskip={(day) =>
+                  saveKitchen({ skippedBakeDays: (restaurant.skippedBakeDays ?? []).filter((d) => d !== day.date) })
+                }
+              />
+            ) : (
+              <Glass style={styles.status} round={radius.xl}>
+                <View style={[styles.statusDot, { backgroundColor: live ? colors.success : colors.textFaint }]} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  {/* The switch is "taking orders"; whether you're open right now is the line under it. */}
+                  <Text style={styles.statusTitle}>{restaurant.acceptingOrders ? 'Taking orders' : 'Paused'}</Text>
+                  <Text style={styles.statusLine}>
+                    {!restaurant.acceptingOrders
+                      ? 'Turn on when you’re ready for orders again'
+                      : inHours && todaysHours
+                        ? `Open now · until ${formatTime(todaysHours.close)}`
+                        : nextOpening(restaurant, now)
+                          ? `Closed now · ${nextOpening(restaurant, now)}`
+                          : 'Set your hours in Kitchen details'}
+                  </Text>
+                </View>
+                <Toggle
+                  accessibilityLabel="Taking orders"
+                  value={restaurant.acceptingOrders}
+                  onValueChange={(accepting) =>
+                    dispatch({ type: 'setAcceptingOrders', restaurantId: restaurant.id, accepting })
+                  }
+                />
+              </Glass>
             )}
           </View>
         </View>
 
-        {bakeDayKitchen ? (
-          <BakeDayCard
-            status={bakeStatus}
-            skipped={skippedDays}
-            accepting={restaurant.acceptingOrders}
-            now={now}
-            onToggleAccepting={(accepting) => dispatch({ type: 'setAcceptingOrders', restaurantId: restaurant.id, accepting })}
-            onSkip={(day, count) => {
-              if (count > 0) {
-                notify(
-                  'You have orders for that day',
-                  `${count} ${count === 1 ? 'customer has' : 'customers have'} already ordered for ${bakeDayDate(day, now)}. Bake for them, or decline their orders below before skipping.`,
-                );
-                return;
-              }
-              confirmAction(
-                `Skip ${bakeDayDate(day, now)}?`,
-                'Customers won’t be able to order for that day. Your other bake days stay open.',
-                'Skip it',
-                () => saveKitchen({ skippedBakeDays: [...(restaurant.skippedBakeDays ?? []), day.date] }),
-                'Keep it',
-              );
-            }}
-            onUnskip={(day) =>
-              saveKitchen({ skippedBakeDays: (restaurant.skippedBakeDays ?? []).filter((d) => d !== day.date) })
-            }
-          />
-        ) : (
-          <View style={[styles.statusCard, live && { borderColor: colors.success }]}>
-            <View style={[styles.statusDot, { backgroundColor: live ? colors.success : colors.textFaint }]} />
-            <View style={{ flex: 1, gap: 2 }}>
-              {/* The switch is "taking orders"; whether you're open right now is the line under it. */}
-              <Text style={styles.statusTitle}>{restaurant.acceptingOrders ? 'Taking orders' : 'Paused'}</Text>
-              <Body muted style={{ fontSize: 13 }}>
-                {!restaurant.acceptingOrders
-                  ? 'Turn on when you’re ready for orders again'
-                  : inHours && todaysHours
-                    ? `Open now · until ${formatTime(todaysHours.close)}`
-                    : nextOpening(restaurant, now)
-                      ? `Closed now · ${nextOpening(restaurant, now)}`
-                      : 'Set your hours in Kitchen details'}
-              </Body>
+        <View style={styles.content}>
+          {state.user ? <PayoutsCard userId={state.user.id} /> : null}
+
+          {/* Orders come first: it's what a cook opens the app for. */}
+          <View style={{ gap: 14 }}>
+            <View style={styles.titleRow}>
+              <Heading size={28}>Orders</Heading>
+              {active.length ? <Text style={styles.titleCount}>{active.length} open</Text> : null}
             </View>
-            <Toggle
-              accessibilityLabel="Taking orders"
-              value={restaurant.acceptingOrders}
-              onValueChange={(accepting) =>
-                dispatch({ type: 'setAcceptingOrders', restaurantId: restaurant.id, accepting })
-              }
-            />
-          </View>
-        )}
-
-        {state.user ? <PayoutsCard userId={state.user.id} /> : null}
-
-        {pageStrength(restaurant).next ? <PageStrength restaurant={restaurant} /> : null}
-
-        {isNew ? (
-          <FirstOrders steps={steps} onStep={onStep} />
-        ) : (
-          <View style={styles.stats}>
-            <Stat label="Active" value={String(active.length)} />
-            <Stat label="Today" value={formatCents(todaysSales)} />
-            <Stat label="All time" value={String(orders.length)} />
-          </View>
-        )}
-
-        <TodayMenu
-          restaurant={restaurant}
-          orders={state.orders}
-          onMenuChange={(menu) => {
-            const stored = storedKitchen(state);
-            if (stored) dispatch({ type: 'saveRestaurant', restaurant: { ...stored, menu } });
-          }}
-          onEdit={() => router.push('/chef/setup/menu')}
-          day={
-            bakeStatus
-              ? { date: new Date(bakeStatus.day.pickupStart), label: bakeDayDate(bakeStatus.day, now) }
-              : undefined
-          }
-        />
-
-        <PinnedUpdate
-          update={restaurant.update}
-          accent={accentColor(restaurant.accent)}
-          onPost={({ text, photoUri }) => saveKitchen({ update: { text, photoUri, postedAt: new Date().toISOString() } })}
-          onRemove={() => saveKitchen({ update: undefined })}
-        />
-
-        {isNew ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Bring your Instagram followers. Make a Story with your QR code"
-            onPress={() => router.push('/chef/share')}
-            style={({ pressed }) => [styles.growth, pressed && { opacity: 0.8 }]}>
-            <View style={styles.growthIcon}>
-              <Icon name="export-variant" size={20} color={colors.bg} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.growthTitle}>Bring your followers</Text>
-              <Text style={styles.growthBody}>Make an Instagram Story with your QR code.</Text>
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.textMuted} />
-          </Pressable>
-        )}
-
-        {isNew ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Invite a cook and get a month with no Manna fee"
-            onPress={() => router.push('/chef/invite')}
-            style={({ pressed }) => [styles.growth, pressed && { opacity: 0.8 }]}>
-            <View style={styles.growthIcon}>
-              <Icon name="chef-hat" size={20} color={colors.bg} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.growthTitle}>Invite a cook, get a month free</Text>
-              <Text style={styles.growthBody}>
-                {creditLine(restaurant.feeCreditUntil, now) ?? 'You both skip the Manna fee for a month when they open.'}
-              </Text>
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.textMuted} />
-          </Pressable>
-        )}
-
-        <SectionHeader eyebrow="Live" title="Incoming orders" />
-        {active.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <EmptyArtwork art="oven" size={56} />
-            <Body muted style={{ flex: 1, fontSize: 14 }}>
-              No active orders. New orders appear here the moment they’re placed.
-            </Body>
-          </View>
-        ) : null}
-        {active.map((order) => (
-          <OrderCard key={order.id} order={order} title={order.customerName || 'Customer'} amountCents={kitchenPayout(order)}>
-            {order.arrivedAt ? (
-              <View style={styles.arrived}>
-                <Icon name="map-marker-outline" size={16} color={colors.bg} />
-                <Text style={styles.arrivedText}>Here for pickup · {formatClock(order.arrivedAt)}</Text>
-              </View>
-            ) : null}
-            {order.scheduledFor ? null : (
-              <View style={styles.pickup}>
-                <Icon name="clock-outline" size={16} color={colors.textMuted} />
-                <Body muted style={{ flex: 1, fontSize: 13 }}>
-                  Pickup when ready, about {formatClock(order.estimatedReadyAt)}
-                </Body>
-              </View>
-            )}
-            <View style={styles.actions}>
-              {NEXT_STATUSES[order.status].map((status) => {
-                const decline = status === 'declined';
-                return (
-                  <Pressable
-                    key={status}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      if (decline) haptics.warning();
-                      else haptics.tap();
-                      dispatch({ type: 'setOrderStatus', orderId: order.id, status });
-                    }}
-                    style={({ pressed }) => [
-                      styles.action,
-                      decline ? styles.decline : styles.primaryAction,
-                      pressed && { opacity: 0.8 },
-                    ]}>
-                    <Text style={[styles.actionText, { color: decline ? colors.danger : colors.bg }]}>
-                      {KITCHEN_ACTION_LABEL[status]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {chatState(order, new Date()) === 'open' ? (
-              <MessageButton
-                compact
-                orderId={order.id}
-                label={`Message ${(order.customerName || 'customer').split(' ')[0]}`}
-                onPress={() => router.push({ pathname: '/chat/[orderId]', params: { orderId: order.id } })}
-              />
-            ) : null}
-            {order.status === 'placed' ? null : (
-              <OrderUpdates
+            {active.map((order) => (
+              <KitchenTicket
+                key={order.id}
                 order={order}
-                onPost={(update) =>
+                now={now}
+                onStatus={(status) => dispatch({ type: 'setOrderStatus', orderId: order.id, status })}
+                onMessage={
+                  chatState(order, now) === 'open'
+                    ? () => router.push({ pathname: '/chat/[orderId]', params: { orderId: order.id } })
+                    : undefined
+                }
+                onUpdate={(update) =>
                   dispatch({
                     type: 'postOrderUpdate',
                     orderId: order.id,
@@ -327,309 +226,265 @@ export default function ChefDashboard() {
                   })
                 }
               />
-            )}
-          </OrderCard>
-        ))}
-
-        {prep.length ? (
-          <>
-            <SectionHeader title="Today’s prep list" />
-            <PrepList items={prep} />
-          </>
-        ) : null}
-
-        {isNew ? null : <WeeklyChart days={week} note={kitchenFeeNote(restaurant, now)} />}
-
-        <SectionHeader title="Reviews" />
-        {reviews.length ? (
-          <>
-            <RatingSummary restaurant={restaurant} />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
-              style={{ marginHorizontal: -spacing.lg }}>
-              {reviews.slice(0, 5).map((r) => (
-                <ReviewCard
-                  key={r.id}
-                  review={r}
-                  now={new Date()}
-                  onReport={() =>
-                    confirmAction(
-                      'Report this review?',
-                      'Report reviews that are abusive, false or not about a real order. Manna’s team checks every report within 24 hours and removes reviews that break the rules.',
-                      'Report',
-                      () => dispatch({ type: 'reportReview', reviewId: r.id }),
-                    )
-                  }
-                />
-              ))}
-            </ScrollView>
-          </>
-        ) : (
-          <View style={styles.emptyCard}>
-            <EmptyArtwork art="review" size={56} />
-            <Body muted style={{ flex: 1, fontSize: 14 }}>
-              After each pickup, customers are invited to rate their meal. Reviews will appear here.
-            </Body>
-          </View>
-        )}
-
-        <SectionHeader title="Manna Pro" />
-        {pro ? (
-          <View style={styles.list}>
-            {PRO_FEATURES.filter((f) => f.route).map((f) => (
-              <LinkRow
-                key={f.key}
-                icon={f.icon}
-                label={f.key === 'custom' && newCustom ? `${f.title} · ${newCustom} new` : f.title}
-                onPress={() => router.push(f.route!)}
-              />
             ))}
-            <LinkRow icon="star-four-points-outline" label="Your plan" onPress={() => router.push('/chef/pro')} last />
+            {active.length === 0 ? (
+              isNew ? (
+                <FirstOrders steps={steps} onStep={onStep} />
+              ) : (
+                <Body muted>All caught up. New orders land here the moment they’re placed.</Body>
+              )
+            ) : null}
           </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/chef/pro')}
-            style={({ pressed }) => [styles.growth, pressed && { opacity: 0.8 }]}>
-            <View style={styles.growthIcon}>
-              <Icon name="sparkles" size={20} color={colors.bg} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.growthTitle}>Get featured and take custom orders</Text>
-              <Text style={styles.growthBody}>Drops, alerts to your followers, discount codes and more. $19.99 a month or $199 a year.</Text>
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.textMuted} />
-          </Pressable>
-        )}
 
-        <SectionHeader title="Manage" />
-        <View style={styles.list}>
-          <LinkRow icon="book-open-variant" label="Menu" onPress={() => router.push('/chef/setup/menu')} />
-          <LinkRow icon="storefront-outline" label="Kitchen details" onPress={() => router.push('/chef/setup/information')} />
-          <LinkRow icon="file-document-outline" label="Documents" onPress={() => router.push('/chef/setup/documents')} />
-          <LinkRow icon="printer" label="Printable labels" onPress={() => router.push('/chef/labels')} />
-          <LinkRow icon="export-variant" label="Share your kitchen on Instagram" onPress={() => router.push('/chef/share')} />
-          <LinkRow
-            icon="eye-outline"
-            label="View my kitchen page"
-            onPress={() =>
-              router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id, preview: '1' } })
+          {prep.length ? (
+            <View style={{ gap: 14 }}>
+              <Heading size={24}>To make</Heading>
+              <PrepList items={prep} />
+            </View>
+          ) : null}
+
+          {isNew ? null : (
+            <View style={{ gap: 26 }}>
+              <WeeklyChart days={week} note={kitchenFeeNote(restaurant, now)} />
+              <View style={styles.stats}>
+                <Stat label="Today" value={formatCents(todaysSales)} />
+                <Stat label={orders.length === 1 ? 'Order all time' : 'Orders all time'} value={String(orders.length)} />
+              </View>
+            </View>
+          )}
+
+          <TodayMenu
+            restaurant={restaurant}
+            orders={state.orders}
+            onMenuChange={(menu) => saveKitchen({ menu })}
+            onEdit={() => router.push('/chef/setup/menu')}
+            day={
+              bakeStatus
+                ? { date: new Date(bakeStatus.day.pickupStart), label: bakeDayDate(bakeStatus.day, now) }
+                : undefined
             }
           />
-          <LinkRow
-            icon="account-outline"
-            label="Account"
-            onPress={() => setShowAccount((v) => !v)}
-            open={showAccount}
-            last
-          />
-        </View>
-        {showAccount ? <AccountSettings /> : null}
 
-        {past.length ? (
-          <>
-            <SectionHeader title="Past orders" />
-            {past.map((order) => (
-              <OrderCard compact key={order.id} order={order} title={order.customerName || 'Customer'} amountCents={kitchenPayout(order)} />
-            ))}
-          </>
-        ) : null}
+          <View style={{ gap: 12 }}>
+            <Heading size={24} style={{ marginBottom: 2 }}>
+              Bring in more neighbors
+            </Heading>
+            <PinnedUpdate
+              update={restaurant.update}
+              accent={accentColor(restaurant.accent)}
+              onPost={({ text, photoUri }) => saveKitchen({ update: { text, photoUri, postedAt: new Date().toISOString() } })}
+              onRemove={() => saveKitchen({ update: undefined })}
+            />
+            <Group>
+              <ListRow
+                icon="export-variant"
+                label="Make an Instagram Story"
+                detail="With your food and a QR code that opens your kitchen."
+                onPress={() => router.push('/chef/share')}
+              />
+              {isNew ? null : (
+                <ListRow
+                  icon="chef-hat"
+                  label="Invite a cook, get a month free"
+                  detail={creditLine(restaurant.feeCreditUntil, now) ?? 'You both skip the Manna fee for a month when they open.'}
+                  onPress={() => router.push('/chef/invite')}
+                />
+              )}
+              <ListRow icon="printer" label="Printable labels" detail="With the wording your state asks for." onPress={() => router.push('/chef/labels')} />
+            </Group>
+            {pageStrength(restaurant).next ? <PageStrength restaurant={restaurant} /> : null}
+          </View>
+
+          <View style={{ gap: 14 }}>
+            <View style={styles.titleRow}>
+              <Heading size={24}>Manna Pro</Heading>
+              {pro ? (
+                <Pressable accessibilityRole="button" onPress={() => router.push('/chef/pro')} hitSlop={10}>
+                  <Text style={styles.link}>Your plan</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {pro ? (
+              <View style={styles.tiles}>
+                {PRO_TILES.map((f) => (
+                  <View key={f.key} style={f.key === 'custom' ? styles.tileWide : styles.tileHalf}>
+                    <ProTile
+                      icon={f.icon}
+                      title={PRO_SHORT[f.key] ?? f.title}
+                      badge={f.key === 'custom' ? newCustom : 0}
+                      onPress={() => router.push(f.route!)}
+                    />
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel="Get featured and take custom orders with Manna Pro. $19.99 a month or $199 a year"
+                onPress={() => router.push('/chef/pro')}
+                style={styles.proCard}>
+                <Rays size={420} opacity={0.5} style={{ top: -190 }} />
+                <Text style={styles.proTitle}>Get featured. Take custom orders.</Text>
+                <Text style={styles.proBody}>
+                  Drops, alerts to your followers, discount codes and more. $19.99 a month or $199 a year.
+                </Text>
+              </PressableScale>
+            )}
+          </View>
+
+          <View style={{ gap: 16 }}>
+            <Heading size={24}>Reviews</Heading>
+            {reviews.length ? (
+              <>
+                <RatingSummary restaurant={restaurant} />
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 12, paddingHorizontal: gutter }}
+                  style={{ marginHorizontal: -gutter }}>
+                  {reviews.slice(0, 5).map((r) => (
+                    <ReviewCard
+                      key={r.id}
+                      review={r}
+                      now={now}
+                      onReport={() =>
+                        confirmAction(
+                          'Report this review?',
+                          'Report reviews that are abusive, false or not about a real order. Manna’s team checks every report within 24 hours and removes reviews that break the rules.',
+                          'Report',
+                          () => dispatch({ type: 'reportReview', reviewId: r.id }),
+                        )
+                      }
+                    />
+                  ))}
+                </ScrollView>
+              </>
+            ) : (
+              <Body muted>After each pickup, customers are invited to rate their meal. Reviews will appear here.</Body>
+            )}
+          </View>
+
+          <View style={{ gap: 14 }}>
+            <Heading size={24}>Your kitchen</Heading>
+            <Group>
+              <ListRow icon="book-open-variant" label="Menu" onPress={() => router.push('/chef/setup/menu')} />
+              <ListRow icon="storefront-outline" label="Kitchen details" onPress={() => router.push('/chef/setup/information')} />
+              <ListRow icon="file-document-outline" label="Documents" onPress={() => router.push('/chef/setup/documents')} />
+              <ListRow icon="account-outline" label="Account" onPress={() => router.push('/chef/account')} />
+            </Group>
+          </View>
+
+          {past.length ? (
+            <View style={{ gap: 6 }}>
+              <Heading size={24}>Past orders</Heading>
+              {past.map((order, i) => (
+                <PastOrder key={order.id} order={order} first={i === 0} />
+              ))}
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
-    </Screen>
+    </View>
   );
 }
 
-/**
- * Oven updates for one order: a line and a photo that show on the customer's
- * order screen ("Rolls are proofing", a tray fresh out of the oven).
- */
-function OrderUpdates({ order, onPost }: { order: Order; onPost: (update: { text: string; photoUri?: string }) => void }) {
-  const [composing, setComposing] = useState(false);
-  const sent = orderUpdates(order);
-  const latest = sent[sent.length - 1];
-  const canPost = canPostOrderUpdate(order, { text: 'x' });
+/** The tools with a screen of their own. Custom orders lead: they're customers waiting on a price. */
+const PRO_TILES = PRO_FEATURES.filter((f) => f.route).sort((a, b) => Number(b.key === 'custom') - Number(a.key === 'custom'));
 
-  if (composing) {
-    return (
-      <UpdateComposer
-        label="Update for the customer"
-        placeholder="Pulling it out of the oven now!"
-        hint="They see it on their order, with the photo."
-        maxLength={ORDER_UPDATE_MAX}
-        postTitle="Send update"
-        onPost={(update) => {
-          onPost(update);
-          setComposing(false);
-        }}
-        onCancel={() => setComposing(false)}
-      />
-    );
-  }
+/** Shorter names, so each fits its tile. */
+const PRO_SHORT: Partial<Record<(typeof PRO_FEATURES)[number]['key'], string>> = { alerts: 'Alerts' };
+
+function ProTile({ icon, title, badge, onPress }: { icon: IconName; title: string; badge: number; onPress: () => void }) {
   return (
-    <View style={{ gap: spacing.sm }}>
-      {latest ? (
-        <View style={styles.sentUpdate}>
-          {latest.photoUri ? <Photo uri={latest.photoUri} size="thumb" style={styles.sentThumb} /> : null}
-          <Text style={styles.noteText} numberOfLines={2}>
-            {latest.text ? `“${latest.text}”` : 'Photo sent'}
-            {sent.length > 1 ? <Text style={styles.sentCount}>{`  ·  ${sent.length} updates sent`}</Text> : null}
-          </Text>
-        </View>
-      ) : null}
-      {canPost ? (
-        <Pressable accessibilityRole="button" onPress={() => setComposing(true)} style={styles.noteRow}>
-          <Icon name="camera-plus-outline" size={16} color={colors.gold} />
-          <Text style={[styles.noteText, { color: colors.gold }]}>
-            {sent.length ? 'Send another update' : 'Send an oven update'}
-          </Text>
-        </Pressable>
-      ) : null}
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${title}, ${badge} new` : title}
+      onPress={onPress}
+      style={styles.tile}>
+      <View style={styles.tileTop}>
+        <Icon name={icon} size={26} color={colors.gold} />
+        {badge ? (
+          <View style={styles.tileBadge}>
+            <Text style={styles.tileBadgeText}>{badge} new</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={styles.tileText} numberOfLines={2} maxFontSizeMultiplier={1.25}>
+        {title}
+      </Text>
+    </PressableScale>
+  );
+}
+
+function PastOrder({ order, first }: { order: Order; first: boolean }) {
+  return (
+    <View style={[styles.past, !first && styles.pastRule]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.pastName} numberOfLines={1}>
+          {order.customerName || 'Customer'}
+        </Text>
+        <Text style={styles.pastItems} numberOfLines={1}>
+          {order.lines.map((l) => `${l.quantity} × ${l.name}`).join(', ')}
+        </Text>
+        <Text style={[styles.pastMeta, endedWithoutSale(order.status) && { color: colors.danger }]}>
+          {ORDER_STATUS_LABEL[order.status]} · {formatMonthDay(order.createdAt)}
+        </Text>
+      </View>
+      <Text style={styles.pastTotal}>{formatCents(kitchenPayout(order))}</Text>
     </View>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={styles.statValue} maxFontSizeMultiplier={1.2}>
+        {value}
+      </Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
-function LinkRow({
-  icon,
-  label,
-  onPress,
-  open,
-  last,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  open?: boolean;
-  last?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.linkRow,
-        !last && styles.linkRowBorder,
-        pressed && { backgroundColor: colors.goldTint },
-      ]}>
-      <Icon name={icon} size={20} color={colors.gold} />
-      <Text style={styles.linkText}>{label}</Text>
-      <Icon name={open ? 'chevron-up' : 'chevron-right'} size={20} color={colors.textFaint} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  growth: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  growthIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  growthTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
-  growthBody: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
-  arrived: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.success,
-    borderRadius: radius.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  arrivedText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.bg },
-  statusCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    borderRadius: radius.md,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  statusDot: { width: 10, height: 10, borderRadius: 5 },
-  statusTitle: { fontFamily: fonts.display, fontSize: 19, color: colors.ivory },
-  stats: { flexDirection: 'row', gap: spacing.sm },
-  stat: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: 4,
-  },
-  statValue: { fontFamily: fonts.display, fontSize: 22, color: colors.ivory, fontVariant: ['tabular-nums'] },
-  statLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  emptyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.borderStrong,
+  root: { flex: 1, backgroundColor: colors.bg },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: gutter },
+  hero: { flex: 1, justifyContent: 'flex-end', gap: 20, paddingHorizontal: gutter, paddingTop: 70 },
+  verify: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  verifyText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: 'rgba(247,244,238,0.85)', flexShrink: 1 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 17, overflow: 'hidden' },
+  statusDot: { width: 12, height: 12, borderRadius: 6 },
+  statusTitle: { fontFamily: fonts.display, fontSize: 21, letterSpacing: -0.6, color: colors.ivory },
+  statusLine: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: 'rgba(247,244,238,0.72)' },
+  content: { paddingHorizontal: gutter, paddingTop: 34, gap: 44 },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  titleCount: { fontFamily: fonts.semibold, fontSize: 16, color: colors.gold, fontVariant: ['tabular-nums'] },
+  link: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
+  stats: { flexDirection: 'row', gap: 16 },
+  statValue: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1, color: colors.ivory, fontVariant: ['tabular-nums'] },
+  statLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tileWide: { width: '100%' },
+  tileHalf: { flexGrow: 1, flexBasis: '45%' },
+  tile: {
+    minHeight: 112,
+    justifyContent: 'space-between',
+    gap: 18,
+    padding: 18,
     borderRadius: radius.lg,
-    padding: spacing.md,
+    backgroundColor: colors.veil,
   },
-  pickup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  // Same shapes as the app's main buttons: an ivory pill to move the order on, an outline to decline.
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-  action: {
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
-    minHeight: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryAction: { flex: 2, backgroundColor: colors.ivory },
-  decline: { flex: 1, borderWidth: 1, borderColor: colors.borderStrong },
-  actionText: { fontFamily: fonts.semibold, fontSize: 15 },
-  list: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: 56 },
-  linkRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  verifyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
-  verifyText: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted, flexShrink: 1 },
-  noteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    minHeight: 40,
-  },
-  noteText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, color: colors.text },
-  sentUpdate: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  sentThumb: { width: 40, height: 40, borderRadius: radius.sm },
-  sentCount: { fontFamily: fonts.body, color: colors.textMuted },
-  linkText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.text },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tileText: { fontFamily: fonts.display, fontSize: 18, lineHeight: 21, letterSpacing: -0.5, color: colors.ivory },
+  tileBadge: { backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  tileBadgeText: { fontFamily: fonts.bold, fontSize: 13, color: colors.onGold },
+  proCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#2A1D0E', padding: 24, paddingTop: 110, gap: 8 },
+  proTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 31, letterSpacing: -1, color: colors.ivory },
+  proBody: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: 'rgba(247,244,238,0.8)' },
+  past: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  pastRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  pastName: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.ivory },
+  pastItems: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted },
+  pastMeta: { fontFamily: fonts.medium, fontSize: 13, color: colors.textFaint },
+  pastTotal: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, fontVariant: ['tabular-nums'] },
 });

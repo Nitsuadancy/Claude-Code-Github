@@ -35,46 +35,6 @@ export const LANDMARK_LAKES: { name: string; center: LatLng; radiusKm: number }[
   { name: 'Lake Fairview', center: { lat: 28.5905, lng: -81.3905 }, radiusKm: 0.6 },
 ];
 
-export interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-}
-
-/**
- * Places each label below its dot, or above, right or left when that spot is
- * taken, so neighborhood names never print over each other. Returns the
- * text anchor point and alignment for each label, in input order.
- */
-export function placeLabels(
-  labels: { x: number; y: number; text: string; gap: number }[],
-  bounds: { width: number; height: number },
-  /** Dots to keep labels off. */
-  avoid: { x: number; y: number }[] = [],
-  charWidth = 6,
-  lineHeight = 13,
-): { x: number; y: number; anchor: 'start' | 'middle' | 'end' }[] {
-  const taken: Box[] = avoid.map((d) => ({ x: d.x - 8, y: d.y - 8, w: 16, h: 16 }));
-  return labels.map(({ x, y, text, gap }) => {
-    const w = text.length * charWidth;
-    const options = [
-      { x, y: y + gap + lineHeight - 3, anchor: 'middle' as const, box: { x: x - w / 2, y: y + gap, w, h: lineHeight } },
-      { x, y: y - gap - 3, anchor: 'middle' as const, box: { x: x - w / 2, y: y - gap - lineHeight, w, h: lineHeight } },
-      { x: x + gap, y: y + 4, anchor: 'start' as const, box: { x: x + gap, y: y - lineHeight / 2, w, h: lineHeight } },
-      { x: x - gap, y: y + 4, anchor: 'end' as const, box: { x: x - gap - w, y: y - lineHeight / 2, w, h: lineHeight } },
-    ];
-    const inside = (b: Box) => b.x >= 2 && b.y >= 2 && b.x + b.w <= bounds.width - 2 && b.y + b.h <= bounds.height - 2;
-    const pick = options.find((o) => inside(o.box) && !taken.some((t) => overlaps(t, o.box))) ?? options[0];
-    taken.push(pick.box);
-    return { x: pick.x, y: pick.y, anchor: pick.anchor };
-  });
-}
-
 export function centerOf(neighborhood: string): LatLng | undefined {
   return NEIGHBORHOOD_CENTERS[neighborhood];
 }
@@ -130,11 +90,38 @@ export function project(points: LatLng[], width: number, height: number, padding
 }
 
 /**
- * Spreads several kitchens in one neighborhood around its center, so their
- * dots don't stack. Purely visual: it says nothing about where anyone lives.
+ * Nudges points apart until none are closer than `gap`, keeping them inside
+ * the bounds, so photo pins in neighboring areas don't cover each other.
  */
-export function spread(center: { x: number; y: number }, index: number, count: number, radius = 16) {
-  if (count <= 1) return center;
-  const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
-  return { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius };
+export function separate(
+  points: { x: number; y: number }[],
+  gap: number,
+  bounds: { left: number; top: number; right: number; bottom: number },
+): { x: number; y: number }[] {
+  const out = points.map((p) => ({ ...p }));
+  for (let round = 0; round < 60; round += 1) {
+    let moved = false;
+    for (let i = 0; i < out.length; i += 1) {
+      for (let j = i + 1; j < out.length; j += 1) {
+        const dx = out[j].x - out[i].x;
+        const dy = out[j].y - out[i].y;
+        const d = Math.hypot(dx, dy);
+        if (d >= gap - 0.5) continue;
+        moved = true;
+        // Two points in the same spot have no direction to part in, so pick one from their order.
+        const angle = d < 0.01 ? ((i + 1) * (j + 2)) % 6 : Math.atan2(dy, dx);
+        const push = (gap - d) / 2;
+        out[i].x -= Math.cos(angle) * push;
+        out[i].y -= Math.sin(angle) * push;
+        out[j].x += Math.cos(angle) * push;
+        out[j].y += Math.sin(angle) * push;
+      }
+    }
+    for (const p of out) {
+      p.x = Math.min(bounds.right, Math.max(bounds.left, p.x));
+      p.y = Math.min(bounds.bottom, Math.max(bounds.top, p.y));
+    }
+    if (!moved) break;
+  }
+  return out;
 }

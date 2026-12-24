@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CLOSE_DAYS_OPTIONS, DEFAULT_CLOSE_DAYS, describeCutoff, timeRange } from '@/lib/bake-days';
 import { capitalize, formatTime, TIME_SLOTS, toMinutes, WEEKDAYS } from '@/lib/hours';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { BakeDaySchedule, Weekday } from '@/types';
 
+import { DayPicker } from './form-bits';
 import { Icon } from './icon';
 import { OptionSheet } from './option-sheet';
 import { Chip, FieldLabel, GoldButton, PickerField } from './ui';
@@ -51,22 +52,20 @@ export function BakeDaysEditor({
   };
 
   return (
-    <View style={{ gap: spacing.md }}>
+    <View style={{ gap: 12 }}>
       {value.map((b) => (
         <View key={b.day} style={styles.row}>
-          <Icon name="calendar-clock" size={20} color={colors.gold} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.rowTitle}>
-              {capitalize(b.day)}s · pickup {timeRange(b.pickupStart, b.pickupEnd)}
-            </Text>
+            <Text style={styles.rowTitle}>{capitalize(b.day)}s</Text>
+            <Text style={styles.rowBody}>Pickup {timeRange(b.pickupStart, b.pickupEnd)}</Text>
             <Text style={styles.rowBody}>Orders close {describeCutoff(b.closeDaysBefore)}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Remove ${capitalize(b.day)} bake day`}
-            hitSlop={10}
+            hitSlop={12}
             onPress={() => onChange(value.filter((x) => x.day !== b.day))}>
-            <Icon name="close" size={18} color={colors.textMuted} />
+            <Icon name="close" size={20} color={colors.inkMuted} />
           </Pressable>
         </View>
       ))}
@@ -75,17 +74,7 @@ export function BakeDaysEditor({
       {full ? null : (
         <View style={styles.form}>
           <Text style={styles.formTitle}>{value.length ? 'Add another bake day' : 'Add your bake day'}</Text>
-          <FieldLabel>Pickup day</FieldLabel>
-          <View style={styles.chips}>
-            {WEEKDAYS.map((d) => (
-              <Chip
-                key={d}
-                label={capitalize(d).slice(0, 3)}
-                selected={d === day}
-                onPress={() => setDay(d)}
-              />
-            ))}
-          </View>
+          <DayPicker selected={[day]} onPress={setDay} />
           <View style={styles.pair}>
             <PickerField
               containerStyle={{ flex: 1 }}
@@ -104,11 +93,13 @@ export function BakeDaysEditor({
               onPress={() => setSheet('end')}
             />
           </View>
-          <FieldLabel>Orders close</FieldLabel>
-          <View style={styles.chips}>
+          <View style={{ gap: 9 }}>
+            <FieldLabel>Orders close</FieldLabel>
+            <View style={styles.chips}>
             {CLOSE_DAYS_OPTIONS.map((n) => (
               <Chip key={n} label={describeCutoff(n)} selected={n === closeDays} onPress={() => setCloseDays(n)} />
             ))}
+            </View>
           </View>
           {formError ? <Text style={styles.error}>{formError}</Text> : null}
           <GoldButton title="Add bake day" variant="outline" onPress={add} />
@@ -132,25 +123,12 @@ export function BakeDaysEditor({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  rowTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  rowBody: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  form: {
-    gap: spacing.sm + 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  formTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  pair: { flexDirection: 'row', gap: spacing.md },
-  error: { fontFamily: fonts.body, color: colors.danger, fontSize: 13 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.paper, borderRadius: radius.lg, padding: 20 },
+  rowTitle: { fontFamily: fonts.display, fontSize: 23, letterSpacing: -0.7, color: colors.ink, marginBottom: 2 },
+  rowBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.inkMuted },
+  form: { gap: 16, borderRadius: radius.lg, padding: 18, backgroundColor: colors.veil },
+  formTitle: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.6, color: colors.ivory },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  pair: { flexDirection: 'row', gap: 12 },
+  error: { fontFamily: fonts.medium, color: colors.danger, fontSize: 15 },
 });

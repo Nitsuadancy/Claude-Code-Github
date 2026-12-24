@@ -71,16 +71,16 @@ export function PageStrength({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  card: { gap: 14, padding: 18, borderRadius: radius.lg, backgroundColor: colors.veil },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
-  label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.gold },
-  bar: { flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised },
+  title: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5, color: colors.ivory },
+  label: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
+  bar: { flexDirection: 'row', gap: 5 },
+  segment: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(247,244,238,0.14)' },
   segmentOn: { backgroundColor: colors.gold },
   next: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  nextText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  rowLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.ivory },
-  why: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  nextText: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textMuted },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 10 },
+  rowLabel: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.ivory },
+  why: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
 });

@@ -1,8 +1,10 @@
 import { Share, StyleSheet, Text, View } from 'react-native';
 
+import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
-import { Icon } from '@/components/icon';
-import { Body, GoldButton, SectionTitle } from '@/components/ui';
+import { Group, ListRow } from '@/components/list';
+import { Paper } from '@/components/material';
+import { Body, GoldButton } from '@/components/ui';
 import { notify } from '@/lib/alert';
 import * as haptics from '@/lib/haptics';
 import { feeFreeUntil } from '@/lib/pricing';
@@ -14,7 +16,7 @@ import {
   referralCodeOf,
 } from '@/lib/referrals';
 import { useAllRestaurants, useMyRestaurant } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 /** Invite other cooks: when a cook opens with your code, you both get a month with no Manna fee. */
 export default function InviteCooks() {
@@ -44,86 +46,60 @@ export default function InviteCooks() {
   };
 
   return (
-    <FormScreen title="Invite a cook" footer={<GoldButton title="Share your invite" icon="export-variant" onPress={share} />}>
-      <View style={{ gap: spacing.sm }}>
-        <Text style={styles.title}>Bring a cook, get a month free</Text>
-        <Body muted>
-          When a cook you invite opens their kitchen with your code, you both get a month with no Manna fee. Invite as
-          many as you like: months stack, up to {MAX_CREDIT_MONTHS} ahead.
-        </Body>
-      </View>
-
-      <View style={styles.codeCard} accessible accessibilityLabel={`Your invite code: ${code.split('').join(' ')}`}>
-        <Text style={styles.codeLabel}>Your invite code</Text>
-        <Text style={styles.code}>{code}</Text>
-        {live ? null : <Text style={styles.codeNote}>It starts counting once your kitchen is open.</Text>}
-      </View>
-
-      <View style={styles.status}>
-        <Icon name="ticket-percent" size={20} color={until && until > now ? colors.success : colors.textMuted} />
-        <Text style={styles.statusText}>
-          {until && until > now
-            ? `No Manna fee until ${formatMonthDay(until.toISOString())}`
-            : 'Your next invite earns a fee-free month.'}
-        </Text>
-      </View>
-
-      <SectionTitle>Who to invite</SectionTitle>
-      <View style={{ gap: spacing.sm }}>
-        {[
-          'The baker you buy from at the farmers market',
-          'A friend whose cookies always disappear first',
-          'Cooks in your Facebook groups and church kitchen',
-          'Anyone selling food through Instagram DMs and Venmo',
-        ].map((line) => (
-          <View key={line} style={styles.idea}>
-            <Icon name="chef-hat" size={16} color={colors.gold} />
-            <Text style={styles.ideaText}>{line}</Text>
-          </View>
-        ))}
-      </View>
+    <FormScreen
+      title="Bring a cook, get a month free"
+      intro={`When a cook opens their kitchen with your code, you both get a month with no Manna fee. Months stack, up to ${MAX_CREDIT_MONTHS} ahead.`}
+      footer={<GoldButton title="Share your invite" icon="export-variant" onPress={share} />}>
+      <Paper
+        sections={[
+          <View key="code" style={styles.code} accessible accessibilityLabel={`Your invite code: ${code.split('').join(' ')}`}>
+            <Text style={styles.codeLabel}>Your invite code</Text>
+            <Text style={styles.codeText} numberOfLines={1} adjustsFontSizeToFit>
+              {code}
+            </Text>
+          </View>,
+          <Text key="status" style={styles.status}>
+            {!live
+              ? 'It starts counting once your kitchen is open.'
+              : until && until > now
+                ? `No Manna fee until ${formatMonthDay(until.toISOString())}`
+                : 'Your next invite earns a fee-free month.'}
+          </Text>,
+        ]}
+      />
 
       {joined.length ? (
-        <>
-          <SectionTitle>Opened with your code</SectionTitle>
-          {joined.map((k) => (
-            <View key={k.id} style={styles.idea}>
-              <Icon name="check-circle" size={16} color={colors.success} />
-              <Text style={styles.ideaText}>
-                {k.name}
-                {k.neighborhood ? ` · ${k.neighborhood}` : ''}
-              </Text>
-            </View>
-          ))}
-        </>
+        <FormSection title="Opened with your code">
+          <Group>
+            {joined.map((k) => (
+              <ListRow key={k.id} icon="check" tone="gold" label={k.name} detail={k.neighborhood || undefined} />
+            ))}
+          </Group>
+        </FormSection>
       ) : null}
+
+      <FormSection title="Who to invite">
+        <View style={{ gap: 14 }}>
+          {[
+            'The baker you buy from at the farmers market',
+            'A friend whose cookies always disappear first',
+            'Cooks in your Facebook groups and church kitchen',
+            'Anyone selling food through Instagram DMs and Venmo',
+          ].map((line) => (
+            <Text key={line} style={styles.idea}>
+              {line}
+            </Text>
+          ))}
+        </View>
+      </FormSection>
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.ivory },
-  codeCard: {
-    alignItems: 'center',
-    gap: 6,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    backgroundColor: colors.goldTint,
-  },
-  codeLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
-  code: { fontFamily: fonts.monoMedium, fontSize: 30, letterSpacing: 2, color: colors.ivory },
-  codeNote: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  status: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  statusText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.ivory },
-  idea: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  ideaText: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  code: { alignItems: 'center', gap: 4, paddingVertical: 18 },
+  codeLabel: { fontFamily: fonts.semibold, fontSize: 16, color: colors.inkMuted },
+  codeText: { fontFamily: fonts.display, fontSize: 40, lineHeight: 48, letterSpacing: 0.5, color: colors.ink },
+  status: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: colors.inkGold, textAlign: 'center' },
+  idea: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 25, letterSpacing: -0.3, color: colors.text },
 });

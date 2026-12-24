@@ -2,7 +2,10 @@ import { describe, expect, test } from '@jest/globals';
 
 import { SAMPLE_RESTAURANTS } from '@/data/sample-restaurants';
 import { countdownParts } from '@/lib/countdown';
-import { clockRange } from '@/lib/schedule';
+import { separate } from '@/lib/geo';
+import { removeDish, saveDish } from '@/lib/menu';
+import { normalizeMenuItem } from '@/lib/migrate';
+import { clockRange, dayOf } from '@/lib/schedule';
 import { startWith, tasteFeed, temptingPhotos } from '@/lib/taste';
 import { alpha, kitchenTint, mix } from '@/lib/tint';
 import { INITIAL_STATE, reducer } from '@/state/reducer';
@@ -91,5 +94,53 @@ describe('adding several at once', () => {
   test('stops at what the kitchen has left', () => {
     expect(add(5, 2)).toEqual([{ itemId: 'a', quantity: 2 }]);
     expect(add(5, 0)).toEqual([]);
+  });
+});
+
+describe('separate', () => {
+  const bounds = { left: 0, top: 0, right: 300, bottom: 300 };
+  const closest = (ps: { x: number; y: number }[]) =>
+    Math.min(...ps.flatMap((a, i) => ps.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+  test('parts pins that overlap, even in the same spot, and stays inside the map', () => {
+    const pins = [{ x: 150, y: 150 }, { x: 150, y: 150 }, { x: 160, y: 150 }, { x: 5, y: 5 }];
+    const out = separate(pins, 50, bounds);
+    expect(closest(out)).toBeGreaterThan(49);
+    for (const p of out) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(300);
+    }
+  });
+  test('leaves pins with room alone', () => {
+    const pins = [{ x: 20, y: 20 }, { x: 200, y: 200 }];
+    expect(separate(pins, 50, bounds)).toEqual(pins);
+  });
+});
+
+describe('editing the menu', () => {
+  const pie = normalizeMenuItem({ id: 'pie', name: 'Pie', priceCents: 2200 });
+  const loaf = normalizeMenuItem({ id: 'loaf', name: 'Loaf', priceCents: 1100 });
+
+  test('the first dish added becomes the signature, and later ones leave it alone', () => {
+    const one = saveDish({ menu: [] }, pie);
+    expect(one).toEqual({ menu: [pie], signatureItemId: 'pie' });
+    expect(saveDish(one, loaf)).toEqual({ menu: [pie, loaf], signatureItemId: 'pie' });
+  });
+  test('saving a dish that is already there replaces it in place', () => {
+    const next = saveDish({ menu: [pie, loaf], signatureItemId: 'loaf' }, { ...pie, name: 'Peach Pie' });
+    expect(next.menu.map((m) => m.name)).toEqual(['Peach Pie', 'Loaf']);
+    expect(next.signatureItemId).toBe('loaf');
+  });
+  test('deleting the signature hands it to the dish now on top', () => {
+    const menu = { menu: [pie, loaf], signatureItemId: 'pie' };
+    expect(removeDish(menu, 'pie')).toEqual({ menu: [loaf], signatureItemId: 'loaf' });
+    expect(removeDish(menu, 'loaf').signatureItemId).toBe('pie');
+    expect(removeDish({ menu: [pie], signatureItemId: 'pie' }, 'pie')).toEqual({ menu: [], signatureItemId: undefined });
+  });
+});
+
+describe('dayOf', () => {
+  test('lands on the same calendar day in the phone’s own time zone', () => {
+    const d = new Date(dayOf('2026-11-25'));
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 10, 25]);
   });
 });

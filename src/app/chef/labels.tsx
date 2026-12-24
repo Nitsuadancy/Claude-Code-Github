@@ -1,17 +1,17 @@
 import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { FormScreen } from '@/components/form-screen';
-import { Body, Chip, FieldLabel, GoldButton, TextField } from '@/components/ui';
+import { Body, Chip, GoldButton, TextField } from '@/components/ui';
 import { cottageStatement } from '@/data/regions';
 import { notify } from '@/lib/alert';
 import * as haptics from '@/lib/haptics';
 import { allergenLine, INGREDIENTS_MAX, labelGaps, NET_WEIGHT_MAX } from '@/lib/labels';
 import { storedKitchen } from '@/state/reducer';
 import { useMyRestaurant, useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, gutter } from '@/theme';
 import type { MenuItem, Restaurant } from '@/types';
 
 /** Every kitchen gets labels: they help cooks follow their state's labeling rules. */
@@ -74,13 +74,17 @@ function LabelsScreen({ restaurant }: { restaurant: Restaurant }) {
   return (
     <FormScreen
       title="Labels"
+      intro="For your boxes and jars, with the wording your state asks for."
       footer={<GoldButton title="Save label to print" icon="printer" loading={saving} onPress={save} />}>
-      <FieldLabel>Dish</FieldLabel>
-      <View style={styles.chips}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -gutter }}
+        contentContainerStyle={{ gap: 9, paddingHorizontal: gutter }}>
         {restaurant.menu.map((m) => (
           <Chip key={m.id} label={m.name} selected={m.id === item.id} onPress={() => setItemId(m.id)} />
         ))}
-      </View>
+      </ScrollView>
 
       <View ref={label} collapsable={false} style={styles.label}>
         <Text style={styles.product}>{item.name}</Text>
@@ -99,12 +103,9 @@ function LabelsScreen({ restaurant }: { restaurant: Restaurant }) {
         ) : null}
       </View>
 
-      {gaps.length ? (
-        <Text style={styles.gaps}>Still needed: {gaps.join(', ')}.</Text>
-      ) : (
-        <Text style={styles.ready}>Ready to print.</Text>
-      )}
+      <Text style={styles.ready}>{gaps.length ? `Still needed: ${gaps.join(', ')}.` : 'Ready to print.'}</Text>
 
+      <View style={{ gap: 16 }}>
       <TextField
         label="Ingredients, heaviest first"
         value={item.ingredients ?? ''}
@@ -120,10 +121,11 @@ function LabelsScreen({ restaurant }: { restaurant: Restaurant }) {
         placeholder="2 lb (907 g)"
         maxLength={NET_WEIGHT_MAX}
       />
-      <Body muted style={{ fontSize: 13 }}>
-        Allergens come from your menu. Check your state’s and county’s labeling rules: you’re responsible for what your
-        labels say.
-      </Body>
+        <Body muted style={{ fontSize: 15, lineHeight: 21 }}>
+          Allergens come from your menu. Check your state’s and county’s labeling rules: you’re responsible for what your
+          labels say.
+        </Body>
+      </View>
     </FormScreen>
   );
 }
@@ -131,18 +133,12 @@ function LabelsScreen({ restaurant }: { restaurant: Restaurant }) {
 const INK = '#111111';
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  label: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.md,
-    padding: spacing.lg,
-    gap: 6,
-  },
-  product: { fontFamily: fonts.display, fontSize: 24, color: INK },
-  line: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: INK },
+  // White and square-cornered: this is exactly what comes out of the printer.
+  label: { backgroundColor: '#FFFFFF', borderRadius: 6, padding: 24, gap: 7 },
+  product: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -1, color: INK },
+  line: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: INK },
   bold: { fontFamily: fonts.semibold, color: INK },
-  divider: { height: 1, backgroundColor: '#D9D9D9', marginVertical: 4 },
-  statement: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: INK },
-  gaps: { fontFamily: fonts.medium, fontSize: 13, color: colors.gold },
-  ready: { fontFamily: fonts.medium, fontSize: 13, color: colors.success },
+  divider: { height: 2, backgroundColor: INK, marginVertical: 6 },
+  statement: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: INK },
+  ready: { fontFamily: fonts.semibold, fontSize: 16, color: colors.gold, textAlign: 'center' },
 });

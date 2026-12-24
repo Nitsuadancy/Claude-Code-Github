@@ -1,14 +1,19 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { DateBlock } from '@/components/date-block';
+import { EmptyState } from '@/components/empty-state';
+import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
-import { Icon } from '@/components/icon';
+import { Group, ListRow } from '@/components/list';
+import { Paper } from '@/components/material';
 import { ProLocked, useProKitchen } from '@/components/pro-gate';
-import { Body, SectionTitle } from '@/components/ui';
 import { formatNeededBy, KITCHEN_REQUEST_LABEL } from '@/lib/custom-orders';
 import { formatCents } from '@/lib/money';
+import { dayOf } from '@/lib/schedule';
+import { temptingPhotos } from '@/lib/taste';
 import { useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { CustomRequest, Restaurant } from '@/types';
 
 const PITCH =
@@ -30,73 +35,86 @@ function RequestsScreen({ restaurant }: { restaurant: Restaurant }) {
   const done = mine.filter((r) => r.status !== 'open' && r.status !== 'quoted');
 
   return (
-    <FormScreen title="Custom orders">
-      <Body muted>
-        Customers ask for something off your menu from the bottom of your kitchen page. Send a price and a pickup time,
-        and it becomes an order when they accept.
-      </Body>
+    <FormScreen
+      title="Custom orders"
+      intro={mine.length ? 'Send a price and a pickup time. It becomes an order when they accept.' : undefined}>
       {mine.length === 0 ? (
-        <View style={styles.empty}>
-          <Icon name="cake" size={28} color={colors.gold} />
-          <Text style={styles.emptyTitle}>No requests yet</Text>
-          <Body muted style={{ textAlign: 'center', fontSize: 14 }}>
-            Mention custom orders in your next Instagram story. Requests land here.
-          </Body>
-        </View>
+        <EmptyState
+          photos={temptingPhotos([restaurant])}
+          title="Birthday cakes, party trays, catering"
+          body="Customers can ask for something off your menu from the bottom of your kitchen page. Mention it in your next Instagram story, and requests land here."
+        />
       ) : null}
-      {fresh.length ? <SectionTitle>New</SectionTitle> : null}
       {fresh.map((r) => (
-        <RequestRow key={r.id} request={r} />
+        <NewRequest key={r.id} request={r} now={new Date()} />
       ))}
-      {waiting.length ? <SectionTitle>Waiting on the customer</SectionTitle> : null}
-      {waiting.map((r) => (
-        <RequestRow key={r.id} request={r} />
-      ))}
-      {done.length ? <SectionTitle>Earlier</SectionTitle> : null}
-      {done.map((r) => (
-        <RequestRow key={r.id} request={r} />
-      ))}
+      {waiting.length ? <RequestGroup title="Waiting on the customer" requests={waiting} /> : null}
+      {done.length ? <RequestGroup title="Earlier" requests={done} /> : null}
     </FormScreen>
   );
 }
 
-function RequestRow({ request }: { request: CustomRequest }) {
+const open = (request: CustomRequest) => router.push({ pathname: '/chef/request/[id]', params: { id: request.id } });
+
+/** Someone waiting on a price: a paper ticket in their own words. */
+function NewRequest({ request, now }: { request: CustomRequest; now: Date }) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/chef/request/[id]', params: { id: request.id } })}
-      style={({ pressed }) => [styles.row, request.status === 'open' && styles.rowNew, pressed && { opacity: 0.8 }]}>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[styles.status, request.status === 'open' && { color: colors.gold }]}>
-          {request.status === 'quoted' && request.quote
-            ? `Price sent · ${formatCents(request.quote.priceCents)}`
-            : KITCHEN_REQUEST_LABEL[request.status]}
-        </Text>
-        <Text style={styles.title}>
-          {request.occasion} for {request.servings}
-        </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {request.customerName || 'Customer'} · needed {formatNeededBy(request.neededBy)}
-        </Text>
-      </View>
-      <Icon name="chevron-right" size={18} color={colors.textMuted} />
+      accessibilityLabel={`New request: ${request.occasion} for ${request.servings}, from ${request.customerName || 'a customer'}. Send a price`}
+      onPress={() => open(request)}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}>
+      <Paper
+        sections={[
+          <View key="what" style={styles.top}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.from}>{request.customerName || 'Customer'}</Text>
+              <Text style={styles.title}>{request.occasion}</Text>
+              <Text style={styles.meta}>
+                For {request.servings} {request.servings === 1 ? 'person' : 'people'}
+                {request.budgetCents ? `, around ${formatCents(request.budgetCents)}` : ''}
+              </Text>
+            </View>
+            <DateBlock date={dayOf(request.neededBy)} now={now} tone="ink" />
+          </View>,
+          <View key="words" style={{ gap: 16 }}>
+            <Text style={styles.words} numberOfLines={4}>
+              {request.details}
+            </Text>
+            <View style={styles.answer}>
+              <Text style={styles.answerText}>Send a price</Text>
+            </View>
+          </View>,
+        ]}
+      />
     </Pressable>
   );
 }
 
+function RequestGroup({ title, requests }: { title: string; requests: CustomRequest[] }) {
+  return (
+    <FormSection title={title}>
+      <Group>
+        {requests.map((r) => (
+          <ListRow
+            key={r.id}
+            label={`${r.occasion} for ${r.servings}`}
+            detail={`${r.customerName || 'Customer'} · needed ${formatNeededBy(r.neededBy)}`}
+            value={r.status === 'quoted' && r.quote ? formatCents(r.quote.priceCents) : KITCHEN_REQUEST_LABEL[r.status]}
+            onPress={() => open(r)}
+          />
+        ))}
+      </Group>
+    </FormSection>
+  );
+}
+
 const styles = StyleSheet.create({
-  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ivory },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
-  rowNew: { borderWidth: 1, borderColor: colors.gold },
-  status: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },
-  title: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  from: { fontFamily: fonts.semibold, fontSize: 15, color: colors.inkGold },
+  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 31, letterSpacing: -0.9, color: colors.ink },
+  meta: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.inkMuted },
+  words: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, letterSpacing: -0.2, color: colors.ink },
+  answer: { minHeight: 52, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  answerText: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.paper },
 });

@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FormScreen } from '@/components/form-screen';
+import { Group, ListRow } from '@/components/list';
+import { Paper } from '@/components/material';
 import { RestaurantCard } from '@/components/restaurant-card';
 import { PageStrength } from '@/components/page-strength';
-import { Body, GoldButton, SectionTitle, TextLink } from '@/components/ui';
+import { Body, GoldButton, Heading, TextLink } from '@/components/ui';
 import { isComingSoon, isOpenState, stateName } from '@/data/regions';
 import { resetTo } from '@/lib/navigation';
 import { LAW_ATTESTATION } from '@/lib/kitchen-kind';
@@ -50,9 +52,13 @@ export default function Preview() {
     resetTo('/chef/dashboard');
   };
 
+  const openPage = () => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id, preview: '1' } });
+
   return (
     <FormScreen
-      title="Preview"
+      title={restaurant.status === 'live' ? 'Your kitchen' : 'Here’s your kitchen'}
+      intro="This is how neighbors will see you."
+      ambient={restaurant.coverUris[0]}
       footer={
         restaurant.status === 'live' ? (
           <GoldButton title="Go to dashboard" chevron onPress={() => resetTo('/chef/dashboard')} />
@@ -61,8 +67,8 @@ export default function Preview() {
             {restaurant.reviewNote && !restaurant.underReview ? (
               <View style={styles.sentBack}>
                 <Text style={styles.sentBackTitle}>The Manna team needs a change</Text>
-                <Text style={styles.sentBackNote}>“{restaurant.reviewNote}”</Text>
-                <Text style={styles.remaining}>Fix it, then send your kitchen again.</Text>
+                <Text style={styles.sentBackNote}>{restaurant.reviewNote}</Text>
+                <Text style={styles.sentBackNote}>Fix it, then send your kitchen again.</Text>
               </View>
             ) : null}
             {restaurant.underReview ? (
@@ -82,75 +88,69 @@ export default function Preview() {
           </View>
         )
       }>
-      <SectionTitle style={{ marginTop: 0 }}>How customers will see you</SectionTitle>
-      <RestaurantCard
-        restaurant={{ ...restaurant, status: 'live' }}
-        favorite={false}
-        now={new Date()}
-        onToggleFavorite={() => {}}
-        onPress={() =>
-          router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id, preview: '1' } })
-        }
-      />
-      <TextLink
-        title="Open my full kitchen page"
-        onPress={() =>
-          router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id, preview: '1' } })
-        }
-      />
-
-      <SectionTitle>Checklist</SectionTitle>
-      {STEPS_TO_CHECK.map((s) => (
-        <Pressable
-          key={s.key}
-          accessibilityRole="button"
-          accessibilityLabel={done[s.key] ? `${s.title}, done` : `${s.title}, not finished. Tap to finish`}
-          disabled={done[s.key]}
-          onPress={() => router.push(STEP_ROUTE[s.key])}
-          style={({ pressed }) => [styles.check, pressed && { opacity: 0.7 }]}>
-          <Icon
-            name={done[s.key] ? 'check-circle' : 'alert-circle-outline'}
-            size={24}
-            color={done[s.key] ? colors.gold : colors.danger}
-          />
-          <Text style={[styles.checkText, { flex: 1 }]}>{s.title}</Text>
-          {done[s.key] ? null : (
-            <>
-              <Text style={styles.finish}>Finish</Text>
-              <Icon name="chevron-right" size={18} color={colors.gold} />
-            </>
-          )}
-        </Pressable>
-      ))}
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: !!restaurant.lawAttestedAt }}
-        onPress={() =>
-          dispatch({
-            type: 'saveRestaurant',
-            restaurant: { ...restaurant, lawAttestedAt: restaurant.lawAttestedAt ? undefined : new Date().toISOString() },
-          })
-        }
-        style={styles.attest}>
-        <Icon
-          name={restaurant.lawAttestedAt ? 'check-circle' : 'checkbox-blank-circle-outline'}
-          size={24}
-          color={restaurant.lawAttestedAt ? colors.gold : colors.textMuted}
+      <View style={{ gap: 4 }}>
+        <RestaurantCard
+          restaurant={{ ...restaurant, status: 'live' }}
+          favorite={false}
+          now={new Date()}
+          onToggleFavorite={() => {}}
+          onPress={openPage}
         />
-        <Text style={[styles.checkText, { flex: 1, fontSize: 15, lineHeight: 21 }]}>{LAW_ATTESTATION}</Text>
-      </Pressable>
+        <TextLink title="Open my full kitchen page" onPress={openPage} />
+      </View>
 
-      <SectionTitle>Make it shine</SectionTitle>
-      <PageStrength restaurant={restaurant} list />
+      <View style={{ gap: 14 }}>
+        <Heading size={24}>Before you open</Heading>
+        <Group>
+          {STEPS_TO_CHECK.map((s) => (
+            <ListRow
+              key={s.key}
+              icon={done[s.key] ? 'check' : 'alert-circle-outline'}
+              label={s.title}
+              value={done[s.key] ? 'Done' : 'Finish'}
+              tone={done[s.key] ? 'gold' : 'plain'}
+              accessibilityLabel={done[s.key] ? `${s.title}, done` : `${s.title}, not finished. Tap to finish`}
+              onPress={() => router.push(STEP_ROUTE[s.key])}
+            />
+          ))}
+        </Group>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: !!restaurant.lawAttestedAt }}
+          accessibilityLabel={LAW_ATTESTATION}
+          onPress={() =>
+            dispatch({
+              type: 'saveRestaurant',
+              restaurant: { ...restaurant, lawAttestedAt: restaurant.lawAttestedAt ? undefined : new Date().toISOString() },
+            })
+          }
+          style={({ pressed }) => pressed && { opacity: 0.85 }}>
+          <Paper
+            sections={[
+              <View key="promise" style={styles.attest}>
+                <View style={[styles.box, !!restaurant.lawAttestedAt && styles.boxOn]}>
+                  {restaurant.lawAttestedAt ? <Icon name="check" size={20} color={colors.paper} /> : null}
+                </View>
+                <Text style={styles.attestText}>{LAW_ATTESTATION}</Text>
+              </View>,
+            ]}
+          />
+        </Pressable>
+      </View>
+
+      <View style={{ gap: 14 }}>
+        <Heading size={24}>Make it shine</Heading>
+        <PageStrength restaurant={restaurant} list />
+      </View>
 
       {isOpenState(restaurant.state) ? null : (
-        <Body style={{ fontSize: 14 }}>
+        <Body style={{ fontSize: 15 }}>
           {isComingSoon(restaurant.state)
             ? `Manna is opening in ${stateName(restaurant.state)} soon. Your kitchen is saved, and you can open it the day ${stateName(restaurant.state)} launches. Use the time to add photos and share your page.`
             : `Manna isn’t open in ${stateName(restaurant.state)} yet. Your kitchen is saved, and you can open it as soon as Manna launches there.`}
         </Body>
       )}
-      <Body muted style={{ fontSize: 14 }}>
+      <Body muted style={{ fontSize: 15 }}>
         Opening your kitchen lists it on Manna. Our team checks your documents, usually within a
         day, and then adds the Verified badge. With an approved permit or license, your kitchen also
         shows as Licensed and ranks higher.
@@ -160,13 +160,20 @@ export default function Preview() {
 }
 
 const styles = StyleSheet.create({
-  sentBack: { gap: 4, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.gold },
-  sentBackTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  sentBackNote: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.text, fontStyle: 'italic' },
-  attest: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: spacing.sm },
-  check: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36 },
-  checkText: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
-  finish: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
-  remaining: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted, textAlign: 'center' },
-  optional: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textMuted },
+  sentBack: { gap: 5, padding: 18, borderRadius: radius.lg, backgroundColor: colors.paper },
+  sentBackTitle: { fontFamily: fonts.display, fontSize: 19, letterSpacing: -0.5, color: colors.ink },
+  sentBackNote: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.inkMuted },
+  attest: { flexDirection: 'row', alignItems: 'flex-start', gap: 15 },
+  box: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: 'rgba(28,23,18,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  attestText: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23, letterSpacing: -0.2, color: colors.ink },
+  remaining: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: 'center' },
 });

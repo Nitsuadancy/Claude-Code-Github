@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
+import { Group, ListRow } from '@/components/list';
+import { Photo } from '@/components/photo';
 import { ProLocked, useProKitchen } from '@/components/pro-gate';
-import { Body, Chip, GoldButton, SectionTitle, TextField } from '@/components/ui';
+import { GoldButton, TextField } from '@/components/ui';
 import { notify } from '@/lib/alert';
 import { ALERT_MAX, ALERTS_PER_WEEK, alertSuggestions, alertsLeft, canSendAlert, nextAlertAt, recentAlerts } from '@/lib/alerts';
 import * as haptics from '@/lib/haptics';
@@ -52,6 +55,7 @@ function AlertsScreen({ restaurant }: { restaurant: Restaurant }) {
   return (
     <FormScreen
       title="Alerts"
+      intro={`A short note to everyone who saved ${restaurant.name}. Up to ${ALERTS_PER_WEEK} a week, so each one gets noticed.`}
       footer={
         <View style={{ gap: spacing.sm }}>
           <Text style={styles.left}>
@@ -62,52 +66,64 @@ function AlertsScreen({ restaurant }: { restaurant: Restaurant }) {
           <GoldButton title="Send alert" icon="megaphone" disabled={!ok} onPress={send} />
         </View>
       }>
-      <Body muted>
-        Send a short note to everyone who saved {restaurant.name}. It lands in their Activity with a dot on the bell.
-        Up to {ALERTS_PER_WEEK} a week, so each one gets noticed.
-      </Body>
-
-      <TextField
-        label="Your alert"
-        value={text}
-        onChangeText={(t) => setText(t.slice(0, ALERT_MAX))}
-        placeholder="Saturday’s bake day is open. Cinnamon rolls are back!"
-        multiline
-        maxLength={ALERT_MAX}
-      />
-      <Text style={styles.count}>
-        {text.length}/{ALERT_MAX}
-      </Text>
-
-      <SectionTitle>Ideas</SectionTitle>
-      <View style={styles.ideas}>
-        {alertSuggestions(restaurant, now).map((idea) => (
-          <Chip key={idea} label={idea} onPress={() => setText(idea)} />
-        ))}
+      <View style={{ gap: 16 }}>
+        <TextField
+          label={`Your alert (${text.length}/${ALERT_MAX})`}
+          value={text}
+          onChangeText={(t) => setText(t.slice(0, ALERT_MAX))}
+          placeholder="Saturday’s bake day is open. Cinnamon rolls are back!"
+          multiline
+          maxLength={ALERT_MAX}
+        />
+        {/* What it looks like when it lands, updating as they write. */}
+        <View
+          style={styles.note}
+          accessible
+          accessibilityLabel={`Preview: ${restaurant.name}. ${text || 'Your alert shows up here'}`}>
+          {restaurant.logoUri ?? restaurant.coverUris[0] ? (
+            <Photo uri={(restaurant.logoUri ?? restaurant.coverUris[0])!} size="thumb" style={styles.notePhoto} />
+          ) : (
+            <View style={styles.notePhoto} />
+          )}
+          <View style={{ flex: 1, gap: 1 }}>
+            <View style={styles.noteTop}>
+              <Text style={styles.noteName} numberOfLines={1}>
+                {restaurant.name}
+              </Text>
+              <Text style={styles.noteWhen}>now</Text>
+            </View>
+            <Text style={[styles.noteText, !text && { color: 'rgba(28,23,18,0.45)' }]}>{text || 'Your alert shows up here'}</Text>
+          </View>
+        </View>
       </View>
 
-      {sent.length ? (
-        <>
-          <SectionTitle>Sent this week</SectionTitle>
-          {sent.map((a) => (
-            <View key={a.id} style={styles.sent}>
-              <Text style={styles.sentText}>{a.text}</Text>
-              <Text style={styles.sentWhen}>
-                {relativeDay(a.at, now)} · {formatClock(a.at)}
-              </Text>
-            </View>
+      <FormSection title="Start from one of these">
+        <Group>
+          {alertSuggestions(restaurant, now).map((idea) => (
+            <ListRow key={idea} label={idea} onPress={() => setText(idea)} />
           ))}
-        </>
+        </Group>
+      </FormSection>
+
+      {sent.length ? (
+        <FormSection title="Sent this week">
+          <Group>
+            {sent.map((a) => (
+              <ListRow key={a.id} label={a.text} detail={`${relativeDay(a.at, now)} at ${formatClock(a.at)}`} />
+            ))}
+          </Group>
+        </FormSection>
       ) : null}
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  left: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
-  count: { fontFamily: fonts.body, fontSize: 12, color: colors.textFaint, textAlign: 'right', marginTop: -spacing.sm },
-  ideas: { gap: spacing.sm, alignItems: 'flex-start' },
-  sent: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 4 },
-  sentText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ivory },
-  sentWhen: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  left: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textMuted, textAlign: 'center' },
+  note: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: radius.lg, backgroundColor: colors.paper },
+  notePhoto: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.ink },
+  noteTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
+  noteName: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.ink },
+  noteWhen: { fontFamily: fonts.medium, fontSize: 14, color: colors.inkMuted },
+  noteText: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, letterSpacing: -0.1, color: colors.ink },
 });

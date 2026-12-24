@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { ALL_NEIGHBORHOODS } from '@/data/regions';
 import { SAMPLE_RESTAURANTS } from '@/data/sample-restaurants';
 import { isUrgent, timeLeft } from '@/lib/countdown';
-import { driveLabel, driveMinutes, NEIGHBORHOOD_CENTERS, placeLabels, project } from '@/lib/geo';
+import { driveLabel, driveMinutes, NEIGHBORHOOD_CENTERS, project } from '@/lib/geo';
 import { visibleUpdate } from '@/lib/kitchen-style';
 import { liveActivityAction, liveActivityContent } from '@/lib/live-activity';
 import { canPostOrderUpdate, ORDER_UPDATE_MAX, ORDER_UPDATES_MAX, orderUpdates } from '@/lib/order-updates';
@@ -183,20 +183,6 @@ describe('neighborhood map', () => {
       expect(p.y).toBeLessThanOrEqual(180.01);
     }
     expect(to(NEIGHBORHOOD_CENTERS['Winter Park']).y).toBeLessThan(to(NEIGHBORHOOD_CENTERS['Delaney Park']).y);
-  });
-});
-
-describe('map labels', () => {
-  it('moves a label to a free side instead of printing over its neighbor', () => {
-    const placed = placeLabels(
-      [
-        { x: 100, y: 100, text: 'Mills 50', gap: 12 },
-        { x: 104, y: 104, text: 'Colonialtown', gap: 12 },
-      ],
-      { width: 300, height: 300 },
-    );
-    expect(placed[0]).toEqual({ x: 100, y: 122, anchor: 'middle' });
-    expect(placed[1].y).toBeLessThan(104); // went above instead
   });
 });
 

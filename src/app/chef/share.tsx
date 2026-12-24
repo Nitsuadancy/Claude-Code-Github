@@ -1,10 +1,12 @@
 import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
+import { FormSection } from '@/components/form-bits';
+import { Page } from '@/components/page';
 import { StoryCard } from '@/components/story-card';
-import { BackButton, Body, GoldButton, Heading, Screen } from '@/components/ui';
+import { GoldButton } from '@/components/ui';
 import { notify } from '@/lib/alert';
 import * as haptics from '@/lib/haptics';
 import { kitchenShareMessage } from '@/lib/menu';
@@ -47,35 +49,29 @@ export default function ShareKitchen() {
   };
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
-        <BackButton />
-        <View style={{ gap: spacing.sm }}>
-          <Heading size={30}>Bring your followers</Heading>
-          <Body muted>
-            Your Instagram audience is your first customer base. Share this Story and they can order from you on Manna,
-            paid upfront, with a pickup time, and no back-and-forth in your DMs.
-          </Body>
-        </View>
-
-        <View style={styles.preview}>
+    <Page
+      title="Bring your followers"
+      intro="They’re your first customers. Share this Story and they can order from you, paid upfront, with a pickup time and no back-and-forth in your DMs."
+      ambient={restaurant.coverUris[0]}
+      contentStyle={{ gap: 40 }}
+      footer={<GoldButton title="Share Story image" icon="export-variant" loading={busy} onPress={shareImage} />}>
+      <View style={styles.preview}>
+        <View style={styles.card}>
           <StoryCard ref={card} restaurant={restaurant} url={url} width={cardWidth} />
         </View>
+      </View>
 
-        <View style={{ gap: spacing.sm }}>
-          <GoldButton title="Share Story image" icon="export-variant" loading={busy} onPress={shareImage} />
-          <GoldButton
-            title="Share my kitchen link"
-            variant="outline"
-            onPress={() => {
-              dispatch({ type: 'markShared', step: 'link' });
-              void shareKitchen(restaurant);
-            }}
-          />
-        </View>
+      <GoldButton
+        title="Share my kitchen link"
+        variant="outline"
+        onPress={() => {
+          dispatch({ type: 'markShared', step: 'link' });
+          void shareKitchen(restaurant);
+        }}
+      />
 
-        <View style={styles.tips}>
-          <Text style={styles.tipsTitle}>Make it work harder</Text>
+      <FormSection title="Make it work harder">
+        <View style={{ gap: 18 }}>
           {TIPS.map((t, i) => (
             <View key={t} style={styles.tip}>
               <Text style={styles.tipNo}>{i + 1}</Text>
@@ -83,17 +79,15 @@ export default function ShareKitchen() {
             </View>
           ))}
         </View>
-      </ScrollView>
-    </Screen>
+      </FormSection>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl },
   preview: { alignItems: 'center' },
-  tips: { gap: spacing.md },
-  tipsTitle: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
-  tip: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  tipNo: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold, width: 16 },
-  tipText: { flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.text },
+  card: { boxShadow: '0 24px 60px rgba(0,0,0,0.55)', borderRadius: 24 },
+  tip: { flexDirection: 'row', gap: 16, alignItems: 'baseline' },
+  tipNo: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.8, color: colors.gold, width: 18 },
+  tipText: { flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: colors.text },
 });

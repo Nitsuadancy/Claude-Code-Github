@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FoundingMark } from '@/components/chef';
 import { Icon } from '@/components/icon';
-import { BackButton, Body, Eyebrow, GoldButton, Heading, Screen } from '@/components/ui';
+import { Paper } from '@/components/material';
+import { Page } from '@/components/page';
+import { Body, GoldButton, Heading, Rays } from '@/components/ui';
 import { FREE_FEATURES, PRO_FEATURES } from '@/data/pro';
 import { confirmAction, notify } from '@/lib/alert';
 import * as haptics from '@/lib/haptics';
@@ -20,7 +21,7 @@ import { cardPaymentsOn } from '@/lib/payments';
 import { proBillingLink } from '@/lib/remote/api';
 import { supabase } from '@/lib/supabase';
 import { useMyRestaurant, useServerRefresh, useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, gutter, radius } from '@/theme';
 import type { ProPlan } from '@/types';
 
 const day = (d: Date) => d.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
@@ -72,132 +73,140 @@ export default function MannaPro() {
     cardPaymentsOn
       ? void openBilling()
       : confirmAction(
-      'Cancel Manna Pro?',
-      status.until
-        ? `Pro stays on until ${day(status.until)}, and you won’t be charged again. Your drops, codes and requests stay saved.`
-        : 'You won’t be charged again.',
-      'Cancel Pro',
-      () => dispatch({ type: 'cancelPro', restaurantId: restaurant.id, at: new Date().toISOString() }),
-      'Keep Pro',
-    );
+          'Cancel Manna Pro?',
+          status.until
+            ? `Pro stays on until ${day(status.until)}, and you won’t be charged again. Your drops, codes and requests stay saved.`
+            : 'You won’t be charged again.',
+          'Cancel Pro',
+          () => dispatch({ type: 'cancelPro', restaurantId: restaurant.id, at: new Date().toISOString() }),
+          'Keep Pro',
+        );
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
-        <BackButton />
-
-        <View style={{ gap: spacing.sm }}>
-          <Eyebrow>Manna Pro</Eyebrow>
-          <Heading size={32}>Sell more, with less work</Heading>
-          <Body muted>
+    <Page
+      title="Manna Pro"
+      ambient={restaurant.coverUris[0]}
+      contentStyle={{ gap: 40, paddingTop: 0 }}
+      header={
+        <View style={styles.hero}>
+          <Rays size={600} opacity={0.6} style={{ top: -352 }} />
+          <Text style={styles.brand}>Manna Pro</Text>
+          <Heading size={44} style={{ letterSpacing: -1.8, lineHeight: 46 }}>
+            Sell more, with less work
+          </Heading>
+          <Text style={styles.lede}>
             Tools that bring in more orders and bigger ones. Your storefront, orders and payouts come with every kitchen,
             with or without Pro.
-          </Body>
+          </Text>
         </View>
-
-        {status.active ? (
-          <View style={styles.status}>
-            {status.source === 'founding' ? <FoundingMark size={14} /> : null}
-            <Text style={styles.statusTitle}>You’re on Pro</Text>
-            <Text style={styles.statusBody}>{proStatusLine(restaurant, now)}</Text>
-            {status.ending && sub ? (
-              <GoldButton
-                title="Keep Pro"
-                variant="outline"
-                loading={opening}
-                onPress={resume}
-                style={{ marginTop: spacing.sm }}
-              />
-            ) : null}
-          </View>
-        ) : sub?.canceledAt ? (
-          <View style={styles.status}>
-            <Text style={styles.statusTitle}>Your Pro plan ended</Text>
-            <Text style={styles.statusBody}>Start it again any time. Everything you set up is still saved.</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{status.active ? 'Your Pro tools' : 'What Pro adds'}</Text>
-          {PRO_FEATURES.map((f, i) => {
-            const open = status.active && f.route;
-            return (
-              <Pressable
-                key={f.key}
-                disabled={!open}
-                accessibilityRole={open ? 'button' : undefined}
-                onPress={() => (f.route ? router.push(f.route) : undefined)}
-                style={({ pressed }) => [styles.feature, i > 0 && styles.rule, pressed && { opacity: 0.7 }]}>
-                <View style={styles.featureIcon}>
-                  <Icon name={f.icon} size={18} color={colors.gold} />
+      }>
+      {status.active || sub?.canceledAt ? (
+        <Paper
+          sections={[
+            <View key="status" style={{ gap: 4 }}>
+              {status.source === 'founding' ? (
+                <View style={styles.founding}>
+                  <Icon name="star-four-points-outline" size={15} color={colors.inkGold} />
+                  <Text style={styles.foundingText}>Founding kitchen</Text>
                 </View>
-                <View style={{ flex: 1, gap: 2 }}>
+              ) : null}
+              <Text style={styles.statusTitle}>{status.active ? 'You’re on Pro' : 'Your Pro plan ended'}</Text>
+              <Text style={styles.statusBody}>
+                {status.active
+                  ? proStatusLine(restaurant, now)
+                  : 'Start it again any time. Everything you set up is still saved.'}
+              </Text>
+              {status.active && status.ending && sub ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={opening}
+                  onPress={resume}
+                  style={({ pressed }) => [styles.keep, pressed && { opacity: 0.8 }]}>
+                  <Text style={styles.keepText}>Keep Pro</Text>
+                </Pressable>
+              ) : null}
+            </View>,
+          ]}
+        />
+      ) : null}
+
+      <View style={{ gap: 26 }}>
+        {PRO_FEATURES.map((f) => {
+          const open = status.active && f.route;
+          return (
+            <Pressable
+              key={f.key}
+              disabled={!open}
+              accessibilityRole={open ? 'button' : undefined}
+              onPress={() => (f.route ? router.push(f.route) : undefined)}
+              style={({ pressed }) => [styles.feature, pressed && { opacity: 0.7 }]}>
+              <View style={styles.featureIcon}>
+                <Icon name={f.icon} size={25} color={colors.gold} />
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <View style={styles.featureTop}>
                   <Text style={styles.featureTitle}>{f.title}</Text>
-                  <Text style={styles.featureBody}>{f.body}</Text>
+                  {open ? <Icon name="chevron-right" size={18} color={colors.gold} /> : null}
+                  {status.active && f.key === 'featured' ? <Text style={styles.onTag}>On</Text> : null}
                 </View>
-                {open ? <Icon name="chevron-right" size={18} color={colors.textMuted} /> : null}
-                {status.active && f.key === 'featured' ? <Text style={styles.onTag}>On</Text> : null}
-              </Pressable>
-            );
-          })}
-        </View>
+                <Text style={styles.featureBody}>{f.body}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
 
-        {subscribed ? null : (
-          <View style={{ gap: spacing.md }}>
-            <Text style={styles.cardTitle}>
+      {subscribed ? null : (
+        <View style={{ gap: 18 }}>
+          <View style={{ gap: 6 }}>
+            <Heading size={28}>
               {inFoundingMonths && foundingUntil ? `Keep Pro after ${day(foundingUntil)}` : 'Choose your plan'}
-            </Text>
+            </Heading>
             {inFoundingMonths && foundingUntil ? (
-              <Body muted style={{ fontSize: 14 }}>
+              <Body muted>
                 Pro is free for your first 3 months as a founding kitchen. Choose a plan now and nothing is charged before{' '}
                 {day(foundingUntil)}.
               </Body>
             ) : null}
-            <View style={styles.plans}>
-              <PlanOption
-                selected={plan === 'monthly'}
-                onPress={() => setPlan('monthly')}
-                title="Monthly"
-                price="$19.99"
-                per="a month"
-              />
-              <PlanOption
-                selected={plan === 'yearly'}
-                onPress={() => setPlan('yearly')}
-                title="Yearly"
-                price="$199"
-                per="a year"
-                tag={`Save $${PRO_YEARLY_SAVINGS_DOLLARS}`}
-              />
-            </View>
-            <GoldButton
-              title={inFoundingMonths ? `Keep Pro · ${PRO_PRICE_LABEL[plan]}` : `Start Pro · ${PRO_PRICE_LABEL[plan]}`}
-              loading={opening}
-              onPress={start}
-            />
-            <Body muted style={styles.note}>
-              {cardPaymentsOn
-                ? 'You’ll finish on Stripe’s secure checkout. Cancel any time: Pro stays on until the end of the period you paid for.'
-                : 'Billing isn’t connected yet, so this turns Pro on without a charge. Cancel any time: Pro stays on until the end of the period you paid for.'}
-            </Body>
           </View>
-        )}
-
-        <View style={{ gap: spacing.sm }}>
-          <Text style={styles.cardTitle}>Every kitchen gets</Text>
-          {FREE_FEATURES.map((line) => (
-            <View key={line} style={styles.freeRow}>
-              <Icon name="check" size={16} color={colors.success} />
-              <Text style={styles.freeText}>{line}</Text>
-            </View>
-          ))}
+          <View style={styles.plans} accessibilityRole="radiogroup">
+            <PlanOption
+              selected={plan === 'yearly'}
+              onPress={() => setPlan('yearly')}
+              title="Yearly"
+              price="$199"
+              per="a year"
+              tag={`Save $${PRO_YEARLY_SAVINGS_DOLLARS}`}
+            />
+            <PlanOption selected={plan === 'monthly'} onPress={() => setPlan('monthly')} title="Monthly" price="$19.99" per="a month" />
+          </View>
+          <GoldButton
+            title={inFoundingMonths ? `Keep Pro · ${PRO_PRICE_LABEL[plan]}` : `Start Pro · ${PRO_PRICE_LABEL[plan]}`}
+            loading={opening}
+            onPress={start}
+          />
+          <Body muted style={styles.note}>
+            {cardPaymentsOn
+              ? 'You’ll finish on Stripe’s secure checkout. Cancel any time: Pro stays on until the end of the period you paid for.'
+              : 'Billing isn’t connected yet, so this turns Pro on without a charge. Cancel any time: Pro stays on until the end of the period you paid for.'}
+          </Body>
         </View>
+      )}
 
-        {subscribed ? (
-          <GoldButton title={cardPaymentsOn ? 'Manage or cancel Pro' : 'Cancel Pro'} variant="ghost" onPress={cancel} />
-        ) : null}
-      </ScrollView>
-    </Screen>
+      <View style={{ gap: 14 }}>
+        <Heading size={24}>Every kitchen gets</Heading>
+        {FREE_FEATURES.map((line) => (
+          <View key={line} style={styles.freeRow}>
+            <Icon name="check" size={19} color={colors.gold} />
+            <Text style={styles.freeText}>{line}</Text>
+          </View>
+        ))}
+      </View>
+
+      {subscribed ? (
+        <GoldButton title={cardPaymentsOn ? 'Manage or cancel Pro' : 'Cancel Pro'} variant="ghost" onPress={cancel} />
+      ) : null}
+    </Page>
   );
 }
 
@@ -223,59 +232,58 @@ function PlanOption({
       accessibilityLabel={`${title}, ${price} ${per}${tag ? `, ${tag}` : ''}`}
       onPress={onPress}
       style={[styles.plan, selected && styles.planOn]}>
-      <View style={styles.planHead}>
-        <Text style={[styles.planTitle, selected && { color: colors.gold }]}>{title}</Text>
-        {tag ? <Text style={styles.planTag}>{tag}</Text> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.planTitle, selected && { color: colors.ink }]}>{title}</Text>
+        {tag ? <Text style={[styles.planTag, selected && { color: colors.inkGold }]}>{tag}</Text> : null}
       </View>
-      <Text style={styles.planPrice}>{price}</Text>
-      <Text style={styles.planPer}>{per}</Text>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={[styles.planPrice, selected && { color: colors.ink }]}>{price}</Text>
+        <Text style={[styles.planPer, selected && { color: colors.inkMuted }]}>{per}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
-  status: {
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    backgroundColor: colors.goldTint,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: 4,
+  // Runs to the edges of the screen, behind the back button.
+  hero: {
+    marginHorizontal: -gutter,
+    paddingHorizontal: gutter,
+    paddingTop: 236,
+    gap: 12,
+    overflow: 'hidden',
   },
-  statusTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ivory },
-  statusBody: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.text },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
-  feature: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm + 2 },
-  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  featureIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.goldTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  featureBody: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted },
-  onTag: { fontFamily: fonts.semibold, fontSize: 12, color: colors.success },
-  plans: { flexDirection: 'row', gap: spacing.sm },
+  brand: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.goldBright },
+  lede: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: 'rgba(247,244,238,0.8)' },
+  founding: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  foundingText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.inkGold },
+  statusTitle: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -1, color: colors.ink },
+  statusBody: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: colors.inkMuted },
+  keep: { minHeight: 52, marginTop: 14, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  keepText: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.paper },
+  feature: { flexDirection: 'row', gap: 17 },
+  featureIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: colors.veil, alignItems: 'center', justifyContent: 'center' },
+  featureTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  featureTitle: { flexShrink: 1, fontFamily: fonts.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.6, color: colors.ivory },
+  featureBody: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.textMuted },
+  onTag: { fontFamily: fonts.semibold, fontSize: 14, color: colors.success, marginLeft: 4 },
+  plans: { gap: 10 },
   plan: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: 92,
     borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: 2,
+    paddingHorizontal: 22,
+    paddingVertical: 16,
+    backgroundColor: colors.veil,
   },
-  planOn: { borderColor: colors.gold, borderWidth: 1.5, backgroundColor: colors.goldTint },
-  planHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
-  planTitle: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ivory },
-  planTag: { fontFamily: fonts.semibold, fontSize: 11, color: colors.success },
-  planPrice: { fontFamily: fonts.display, fontSize: 28, color: colors.ivory, marginTop: spacing.xs },
-  planPer: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  freeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  freeText: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text },
-  note: { fontSize: 12, textAlign: 'center' },
+  planOn: { backgroundColor: colors.paper },
+  planTitle: { fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.7, color: colors.ivory },
+  planTag: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
+  planPrice: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -1, color: colors.ivory, fontVariant: ['tabular-nums'] },
+  planPer: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
+  freeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
+  freeText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.text },
+  note: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

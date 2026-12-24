@@ -1,19 +1,21 @@
 import { router } from 'expo-router';
-
-import { resetTo } from '@/lib/navigation';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { FormScreen } from '@/components/form-screen';
-import { Icon } from '@/components/icon';
-import { Body, Chip, FieldLabel, GoldButton, TextField } from '@/components/ui';
+import { CodeInput } from '@/components/code-input';
+import { FoodFan } from '@/components/food-fan';
+import { FadeIn } from '@/components/motion';
+import { Page } from '@/components/page';
+import { Body, Chip, GoldButton, Heading } from '@/components/ui';
 import { ALL_NEIGHBORHOODS } from '@/data/regions';
 import { centerOf } from '@/lib/geo';
 import * as haptics from '@/lib/haptics';
-import { distanceMiles } from '@/lib/location';
-import { digitsOnly } from '@/lib/validation';
+import { distanceMiles, nearbyKitchens } from '@/lib/location';
+import { resetTo } from '@/lib/navigation';
+import { isBackendConfigured } from '@/lib/supabase';
+import { temptingPhotos } from '@/lib/taste';
 import { lookupZip, placeLabel } from '@/lib/zips';
-import { useStore, useViewer } from '@/state/store';
+import { useAllRestaurants, useKitchenLoad, useStore, useViewer } from '@/state/store';
 import { colors, fonts, spacing } from '@/theme';
 
 /** Neighborhoods Manna has mapped within this many miles of a ZIP are offered as a finer choice. */
@@ -23,6 +25,7 @@ const NEIGHBORHOOD_MILES = 12;
 export default function Location() {
   const { state, dispatch } = useStore();
   const viewer = useViewer();
+  const restaurants = useAllRestaurants();
   // A new customer's first stop: their ZIP, then straight to the food.
   const [firstVisit] = useState(() => !state.user && !state.guest?.zip);
   const [zip, setZip] = useState(viewer?.zip ?? '');
@@ -49,56 +52,69 @@ export default function Location() {
     else router.back();
   };
 
+  // With the backend on, a new area's kitchens load once it's chosen, so don't guess here.
+  const unknown = useKitchenLoad() !== 'ready' || (isBackendConfigured && place?.zip !== viewer?.zip);
+  const found = place ? nearbyKitchens(restaurants.filter((r) => r.status === 'live'), place) : [];
+
   return (
-    <FormScreen
-      title={firstVisit ? 'Where are you?' : 'Your area'}
-      onBack={firstVisit ? () => resetTo('/choose-role') : undefined}
-      footer={<GoldButton title="Show kitchens near me" chevron disabled={!place} onPress={save} />}>
-      <Body muted>
-        {firstVisit
-          ? 'Your ZIP code is all we need to show you home kitchens nearby. Pickup is local, within about 25 miles.'
-          : 'Enter your ZIP code to see home kitchens near you. Pickup is local, so we show kitchens within about 25 miles.'}
-      </Body>
-      <TextField
+    <Page
+      title={firstVisit ? 'Where are you hungry?' : 'Your area'}
+      intro={
+        firstVisit
+          ? 'Your ZIP code is all we need to show you home kitchens nearby.'
+          : 'Pickup is local, so we show kitchens within about 25 miles of your ZIP code.'
+      }
+      ambient={found[0]?.r.coverUris[0] ?? 'demo:cinnamon-rolls'}
+      contentStyle={{ gap: 26 }}
+      onBack={firstVisit ? () => (router.canGoBack() ? router.back() : resetTo('/welcome')) : undefined}
+      footer={<GoldButton title="Show kitchens near me" disabled={!place} onPress={save} />}>
+      <CodeInput
+        length={5}
         label="ZIP code"
         value={zip}
-        onChangeText={(t) => {
-          setZip(digitsOnly(t).slice(0, 5));
+        onChange={(digits) => {
+          setZip(digits);
           setHood('');
+          if (lookupZip(digits)) haptics.tap();
         }}
-        keyboardType="number-pad"
-        placeholder="32804"
-        icon="map-marker-outline"
+        textContentType="postalCode"
+        autoComplete="postal-code"
         autoFocus
         error={zip.length === 5 && !place ? 'We couldn’t find that ZIP code.' : null}
       />
       {place ? (
-        <View style={styles.found}>
-          <Icon name="check-circle" size={18} color={colors.success} />
-          <Text style={styles.foundText}>{placeLabel(place)}</Text>
-        </View>
+        <FadeIn key={place.zip} style={styles.found}>
+          {found.length >= 3 ? <FoodFan photos={temptingPhotos(found.map((k) => k.r))} size={92} /> : null}
+          <View style={{ gap: 4 }}>
+            <Heading size={30} style={{ textAlign: 'center' }}>
+              {placeLabel(place)}
+            </Heading>
+            <Body muted style={{ textAlign: 'center' }}>
+              {found.length
+                ? `${found.length} home ${found.length === 1 ? 'kitchen' : 'kitchens'} near you`
+                : unknown
+                  ? 'Let’s see who’s cooking.'
+                  : 'No kitchens here yet. You can still look around and bring one in.'}
+            </Body>
+          </View>
+        </FadeIn>
       ) : null}
       {nearby.length ? (
-        <>
-          <FieldLabel>Your neighborhood (optional)</FieldLabel>
+        <View style={{ gap: 12 }}>
+          <Text style={styles.label}>Your neighborhood (optional)</Text>
           <View style={styles.chips}>
             {nearby.map((n) => (
               <Chip key={n} label={n} selected={hood === n} onPress={() => setHood(hood === n ? '' : n)} />
             ))}
           </View>
-        </>
+        </View>
       ) : null}
-    </FormScreen>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  found: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: -spacing.xs,
-  },
-  foundText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
+  found: { gap: 18 },
+  label: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

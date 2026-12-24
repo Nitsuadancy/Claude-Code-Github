@@ -1,14 +1,14 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { BackButton, Body, GoldButton, Heading, Screen, TextField } from '@/components/ui';
+import { Page } from '@/components/page';
+import { Body, GoldButton, TextField } from '@/components/ui';
 import { resetTo } from '@/lib/navigation';
 import { digitsOnly, formatE164UsPhone, isValidEmail } from '@/lib/validation';
 import { lookupZip, placeLabel } from '@/lib/zips';
 import { useFieldErrors } from '@/lib/use-field-errors';
 import { useStore } from '@/state/store';
-import { spacing } from '@/theme';
 
 export default function AboutYou() {
   const { state, dispatch } = useStore();
@@ -44,24 +44,20 @@ export default function AboutYou() {
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <BackButton
-            onPress={() => {
-              dispatch({ type: 'signOut' });
-              resetTo('/login');
-            }}
-          />
-          <View style={styles.header}>
-            <Heading>Please tell us{'\n'}about yourself</Heading>
-            <Body muted>
-              {cook
-                ? 'Customers see your first name on your kitchen. We use your email for payouts and account updates.'
-                : 'Kitchens see your first name and last initial on your orders. That’s all we need.'}
-            </Body>
-          </View>
-          <View style={{ gap: spacing.lg }}>
+    <Page
+      title="Nice to meet you"
+      intro={
+        cook
+          ? 'Customers see your first name on your kitchen. We use your email for payouts and account updates.'
+          : 'Kitchens see your first name and last initial on your orders. That’s all we need.'
+      }
+      ambient="demo:cinnamon-rolls"
+      onBack={() => {
+        dispatch({ type: 'signOut' });
+        resetTo('/login');
+      }}
+      footer={<GoldButton title="Save and continue" onPress={save} />}>
+          <View style={{ gap: 12 }}>
             <TextField
               label="Full name"
               placeholder="Your name"
@@ -114,7 +110,7 @@ export default function AboutYou() {
               />
             )}
             {!cook && zipPlace && !errors.zip ? (
-              <Body muted style={{ fontSize: 13, marginTop: -spacing.sm }}>
+              <Body muted style={{ marginTop: -4 }}>
                 We’ll show home kitchens near {placeLabel(zipPlace)}.
               </Body>
             ) : null}
@@ -125,21 +121,6 @@ export default function AboutYou() {
               editable={false}
             />
           </View>
-        </ScrollView>
-        <View style={styles.footer}>
-          <GoldButton title="Save & continue" chevron onPress={save} />
-        </View>
-      </KeyboardAvoidingView>
-    </Screen>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.xl },
-  header: { gap: spacing.sm, marginTop: spacing.lg },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    paddingTop: spacing.sm,
-  },
-});

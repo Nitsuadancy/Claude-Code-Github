@@ -104,7 +104,7 @@ export function EmptyArtwork({ art, size = 120 }: { art: EmptyArt; size?: number
  * a sentence on what will show up here, and at most one next step.
  */
 export function EmptyState({
-  art,
+  art = 'plate',
   title,
   body,
   action,
@@ -112,7 +112,8 @@ export function EmptyState({
   photos,
   style,
 }: {
-  art: EmptyArt;
+  /** The drawing. Needed only when there are no photos. */
+  art?: EmptyArt;
   title: string;
   body?: string;
   action?: { title: string; onPress: () => void };

@@ -90,6 +90,14 @@ export interface AppState {
   areaWaitlist: { zip: string; at: string }[];
   /** Kitchens loaded from the server (nearby, saved and ordered from). Empty without a backend. */
   serverKitchens: Restaurant[];
+  /** The ZIP the server was last asked about, and whether it answered. Null until then. */
+  kitchenLoad: KitchenLoad | null;
+}
+
+export interface KitchenLoad {
+  /** Empty for someone who hasn't set one. */
+  zip: string;
+  ok: boolean;
 }
 
 /** What a sync from the server replaces; anything left out stays as it is. */
@@ -97,6 +105,7 @@ export interface ServerSnapshot {
   profile?: UserProfile;
   myKitchen?: Restaurant | null;
   serverKitchens?: Restaurant[];
+  kitchenLoad?: KitchenLoad;
   orders?: Order[];
   messages?: OrderMessage[];
   favoriteRestaurantIds?: string[];
@@ -104,7 +113,7 @@ export interface ServerSnapshot {
   customRequests?: CustomRequest[];
 }
 
-export type PersistedState = Omit<AppState, 'hydrated'>;
+export type PersistedState = Omit<AppState, 'hydrated' | 'kitchenLoad'>;
 
 export const EMPTY_CART: Cart = { restaurantId: null, lines: [] };
 
@@ -150,6 +159,7 @@ export const INITIAL_STATE: AppState = {
   customRequests: [],
   areaWaitlist: [],
   serverKitchens: [],
+  kitchenLoad: null,
 };
 
 export type Action =
@@ -716,6 +726,7 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       if (s.myKitchen !== undefined) next.restaurants = s.myKitchen ? [s.myKitchen] : [];
       if (s.serverKitchens) next.serverKitchens = s.serverKitchens;
+      if (s.kitchenLoad) next.kitchenLoad = s.kitchenLoad;
       if (s.orders) next.orders = s.orders;
       if (s.messages) next.messages = s.messages;
       if (s.favoriteRestaurantIds) next.favoriteRestaurantIds = s.favoriteRestaurantIds;
@@ -774,7 +785,7 @@ function updateKitchen(state: AppState, restaurantId: string, change: (r: Restau
 }
 
 export function toPersisted(state: AppState): PersistedState {
-  const { hydrated: _hydrated, ...rest } = state;
+  const { hydrated: _hydrated, kitchenLoad: _load, ...rest } = state;
   return rest;
 }
 

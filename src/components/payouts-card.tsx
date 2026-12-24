@@ -1,13 +1,13 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
-import { Icon } from '@/components/icon';
+import { Group, ListRow } from '@/components/list';
 import { notify } from '@/lib/alert';
 import { cardPaymentsOn } from '@/lib/payments';
 import { loadPayoutsReady, payoutsLink } from '@/lib/remote/api';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors } from '@/theme';
 
 /**
  * Where a cook connects their bank account. Stripe handles the setup (bank,
@@ -43,46 +43,22 @@ export function PayoutsCard({ userId }: { userId: string }) {
   };
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={ready ? 'Payouts. Open your Stripe dashboard' : 'Set up payouts so customers can order'}
-      onPress={() => void open()}
-      disabled={opening}
-      style={({ pressed }) => [styles.card, !ready && styles.needed, pressed && { opacity: 0.8 }]}>
-      <View style={[styles.icon, ready && { backgroundColor: colors.surfaceRaised }]}>
-        <Icon name="currency-usd" size={20} color={ready ? colors.gold : colors.bg} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.title}>{ready ? 'Payouts' : 'Set up payouts'}</Text>
-        <Text style={styles.body}>
-          {ready
+    <Group>
+      <ListRow
+        icon="currency-usd"
+        tone={ready ? 'plain' : 'gold'}
+        label={ready ? 'Payouts' : 'Set up payouts'}
+        detail={
+          ready
             ? 'Paid out to your bank by Stripe. See payouts and tax forms.'
-            : 'Add your bank with Stripe so customers can order. It takes about 5 minutes.'}
-        </Text>
-      </View>
-      {opening ? <ActivityIndicator color={colors.gold} /> : <Icon name="chevron-right" size={20} color={colors.textMuted} />}
-    </Pressable>
+            : 'Add your bank with Stripe so customers can order. It takes about 5 minutes.'
+        }
+        accessibilityLabel={ready ? 'Payouts. Open your Stripe dashboard' : 'Set up payouts so customers can order'}
+        onPress={() => {
+          if (!opening) void open();
+        }}
+        trailing={opening ? <ActivityIndicator color={colors.gold} /> : undefined}
+      />
+    </Group>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  needed: { borderWidth: 1, borderColor: colors.gold },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
-  body: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-});

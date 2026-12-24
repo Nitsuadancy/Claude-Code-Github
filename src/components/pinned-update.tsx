@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { UPDATE_DAYS, UPDATE_MAX, visibleUpdate } from '@/lib/kitchen-style';
 import { relativeDay } from '@/lib/reviews';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import type { KitchenUpdate } from '@/types';
 
-import { Icon } from './icon';
+import { Group, ListRow } from './list';
 import { Photo } from './photo';
+import { Sheet } from './sheet';
 import { UpdateComposer } from './update-composer';
 
 /**
@@ -30,31 +31,34 @@ export function PinnedUpdate({
   const live = visibleUpdate(update, now);
   const [editing, setEditing] = useState(false);
 
-  if (editing) {
-    return (
-      <View style={styles.card}>
-        <UpdateComposer
-          label="Pinned update"
-          placeholder="Pumpkin bread is back this week."
-          hint={`Shows at the top of your menu for ${UPDATE_DAYS} days. A photo of today’s bake makes it stand out.`}
-          maxLength={UPDATE_MAX}
-          initialText={live?.text}
-          initialPhotoUri={live?.photoUri}
-          onPost={(next) => {
-            onPost(next);
-            setEditing(false);
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      </View>
-    );
-  }
+  const composer = (
+    <Sheet
+      visible={editing}
+      title="Post an update"
+      intro={`Shows at the top of your menu for ${UPDATE_DAYS} days. A photo of today’s bake makes it stand out.`}
+      onClose={() => setEditing(false)}>
+      <UpdateComposer
+        label="Your update"
+        placeholder="Pumpkin bread is back this week."
+        maxLength={UPDATE_MAX}
+        initialText={live?.text}
+        initialPhotoUri={live?.photoUri}
+        onPost={(next) => {
+          onPost(next);
+          setEditing(false);
+        }}
+        onCancel={() => setEditing(false)}
+      />
+    </Sheet>
+  );
 
   if (live) {
     return (
-      <View style={[styles.card, styles.live, { borderLeftColor: accent }]}>
-        <View style={styles.header}>
-          <Text style={[styles.label, { color: accent }]}>Pinned · {relativeDay(live.postedAt, now)}</Text>
+      <View style={styles.card}>
+        {live.photoUri ? <Photo uri={live.photoUri} size="card" style={styles.photo} /> : null}
+        <View style={styles.liveText}>
+          <Text style={[styles.label, { color: accent }]}>Pinned to your menu · {relativeDay(live.postedAt, now)}</Text>
+          {live.text ? <Text style={styles.text}>{live.text}</Text> : null}
           <View style={styles.links}>
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEditing(true)}>
               <Text style={styles.link}>Edit</Text>
@@ -64,41 +68,33 @@ export function PinnedUpdate({
             </Pressable>
           </View>
         </View>
-        {live.photoUri ? <Photo uri={live.photoUri} size="card" style={styles.photo} /> : null}
-        {live.text ? <Text style={styles.text}>{live.text}</Text> : null}
+        {composer}
       </View>
     );
   }
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Post an update to the top of your menu"
-      onPress={() => {
-        setEditing(true);
-      }}
-      style={({ pressed }) => [styles.card, styles.empty, pressed && { opacity: 0.8 }]}>
-      <Icon name="pin-outline" size={20} color={accent} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.title}>Post an update</Text>
-        <Text style={styles.hint}>A new bake, a sell-out, a holiday order deadline.</Text>
-      </View>
-      <Icon name="chevron-right" size={18} color={colors.textMuted} />
-    </Pressable>
+    <>
+      <Group>
+        <ListRow
+          icon="pin-outline"
+          label="Post an update"
+          detail="A new bake, a sell-out, a holiday order deadline."
+          accessibilityLabel="Post an update to the top of your menu"
+          onPress={() => setEditing(true)}
+        />
+      </Group>
+      {composer}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  live: { borderLeftWidth: 3 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md },
-  empty: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  label: { fontFamily: fonts.semibold, fontSize: 12 },
-  links: { flexDirection: 'row', gap: spacing.md },
-  link: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textMuted },
-  text: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ivory },
-  title: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
-  hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  card: { backgroundColor: colors.veil, borderRadius: radius.lg, overflow: 'hidden' },
+  photo: { width: '100%', aspectRatio: 3 / 2 },
+  liveText: { padding: 18, gap: 7 },
+  label: { fontFamily: fonts.semibold, fontSize: 14 },
+  text: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 25, letterSpacing: -0.3, color: colors.ivory },
+  links: { flexDirection: 'row', gap: 24, marginTop: 6 },
+  link: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
 });

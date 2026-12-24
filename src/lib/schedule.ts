@@ -59,3 +59,9 @@ export function clockRange(start: string, end: string): string {
   // One AM/PM is enough when both ends share it.
   return half(a) && half(a) === half(b) ? `${a.replace(/\s(AM|PM)$/i, '')}–${b}` : `${a}–${b}`;
 }
+
+/** Noon on a "2026-11-25" date, for showing that day wherever the phone is. */
+export function dayOf(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return new Date(y, m - 1, d, 12).toISOString();
+}
