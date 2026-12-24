@@ -105,7 +105,7 @@ export function Page({
       </KeyboardAvoidingView>
       <Animated.View pointerEvents="none" style={[styles.barBg, { height: barHeight, opacity: shown }]}>
         <Text accessible={false} style={[styles.barTitle, { marginTop: insets.top }]} numberOfLines={1}>
-          {title}
+          {title.replace('\n', ' ')}
         </Text>
       </Animated.View>
       <View pointerEvents="box-none" style={[styles.bar, { top: insets.top, height: PAGE_BAR }]}>

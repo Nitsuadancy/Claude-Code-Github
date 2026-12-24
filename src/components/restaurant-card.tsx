@@ -148,7 +148,7 @@ export function RestaurantCard({
           <ChefAvatar name={restaurant.chefName || 'M'} photoUri={restaurant.chefPhotoUri} size={42} />
           <View style={{ flex: 1, gap: 2 }}>
             <View style={styles.nameRow}>
-              <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>
+              <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={2}>
                 {restaurant.name}
               </Text>
               {restaurant.verified ? <VerifiedSeal /> : null}

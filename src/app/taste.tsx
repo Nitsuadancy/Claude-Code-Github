@@ -20,6 +20,7 @@ import { formatCents } from '@/lib/money';
 import { openBakeDays } from '@/lib/bake-days';
 import { isBakeDayKitchen, orderingLine } from '@/lib/ordering';
 import { startWith, tasteFeed, type TasteDish } from '@/lib/taste';
+import { dishTitle } from '@/lib/typography';
 import { useAllRestaurants, useDietProfile, useStore } from '@/state/store';
 import { useAddToCart } from '@/state/use-add-to-cart';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -97,7 +98,7 @@ export default function Taste() {
             </Text>
             {closesAt ? <Countdown to={closesAt} prefix="· closes in " color={colors.text} /> : null}
           </View>
-          <Text style={styles.name}>{item.name}</Text>
+          <Text style={styles.name}>{dishTitle(item.name)}</Text>
           {item.description ? (
             <Text style={styles.description} numberOfLines={3}>
               {item.description}

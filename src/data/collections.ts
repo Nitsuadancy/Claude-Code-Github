@@ -25,10 +25,10 @@ export const COLLECTIONS: Collection[] = [
   {
     id: 'plant-powered',
     title: 'Plant-Powered',
-    tagline: 'Vegan and vegetarian baking that tastes like a treat.',
+    tagline: 'Vegan baking that tastes like a treat.',
     icon: 'vegan',
     categories: ['vegan'],
-    dietary: ['vegan', 'vegetarian'],
+    dietary: ['vegan'],
   },
   {
     id: 'sweet-endings',

@@ -92,7 +92,7 @@ export default function MannaPro() {
           <Rays size={600} opacity={0.6} style={{ top: -352 }} />
           <Text style={styles.brand}>Manna Pro</Text>
           <Heading size={44} style={{ letterSpacing: -1.8, lineHeight: 46 }}>
-            Sell more, with less work
+            {'Sell more,\nwith less work'}
           </Heading>
           <Text style={styles.lede}>
             Tools that bring in more orders and bigger ones. Your storefront, orders and payouts come with every kitchen,

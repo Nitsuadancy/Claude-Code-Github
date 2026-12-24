@@ -5,6 +5,7 @@ import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-nat
 
 import { formatCents } from '@/lib/money';
 import { photoSource } from '@/lib/photo';
+import { dishTitle } from '@/lib/typography';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Restaurant } from '@/types';
 
@@ -207,7 +208,7 @@ function HeroCard({
                   Known for
                 </Text>
                 <Text style={styles.dishName} maxFontSizeMultiplier={1.2} numberOfLines={2}>
-                  {signature.name}
+                  {dishTitle(signature.name)}
                 </Text>
               </View>
               <Text style={styles.dishPrice} maxFontSizeMultiplier={1.2}>

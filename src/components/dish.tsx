@@ -7,6 +7,7 @@ import type { DietProfile } from '@/lib/diet';
 import { allergenSentence, DIETARY_TAGS } from '@/lib/dietary';
 import { stockLabel } from '@/lib/limits';
 import { formatCents } from '@/lib/money';
+import { dishTitle } from '@/lib/typography';
 import { colors, fonts, gutter, radius, spacing } from '@/theme';
 import type { DietaryTag, MenuItem } from '@/types';
 
@@ -124,7 +125,7 @@ function DishDetails({
                 {[signature && 'Chef’s signature', item.popular && 'Most ordered'].filter(Boolean).join(' · ')}
               </Text>
             ) : null}
-            <Heading size={32}>{item.name}</Heading>
+            <Heading size={32}>{dishTitle(item.name)}</Heading>
             <Text style={styles.price}>{formatCents(item.priceCents)}</Text>
           </View>
           {item.description ? <Text style={styles.description}>{item.description}</Text> : null}

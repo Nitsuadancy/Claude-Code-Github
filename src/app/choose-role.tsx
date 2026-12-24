@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { FadeIn, PressableScale } from '@/components/motion';
 import { Page } from '@/components/page';
 import { Photo } from '@/components/photo';
+import { TextShade } from '@/components/text-shade';
 import * as haptics from '@/lib/haptics';
 import { resetTo } from '@/lib/navigation';
 import { useStore } from '@/state/store';
@@ -53,7 +53,7 @@ export default function ChooseRole() {
   };
 
   return (
-    <Page title="How will you join the table?" back={false} contentStyle={{ gap: 14 }}>
+    <Page title={'How will you\njoin the table?'} back={false} contentStyle={{ gap: 14 }}>
       {OPTIONS.map((o, i) => (
         <FadeIn key={o.role} index={i}>
           <PressableScale
@@ -63,12 +63,8 @@ export default function ChooseRole() {
             scaleTo={0.98}
             style={styles.card}>
             <Photo uri={o.photo} size="full" style={StyleSheet.absoluteFill} />
-            <LinearGradient
-              colors={['rgba(10,9,8,0.05)', 'rgba(10,9,8,0.9)']}
-              locations={[0.15, 0.95]}
-              style={StyleSheet.absoluteFill}
-            />
             <View style={styles.text}>
+              <TextShade fade={80} middle={0.16} strength={0.42} />
               <View style={{ flex: 1, gap: 5 }}>
                 <Text style={styles.title}>{o.title}</Text>
                 <Text style={styles.body}>{o.body}</Text>

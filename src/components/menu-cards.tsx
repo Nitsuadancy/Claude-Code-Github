@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import type { DietProfile } from '@/lib/diet';
 import { stockLabel } from '@/lib/limits';
 import { formatCents } from '@/lib/money';
+import { dishTitle } from '@/lib/typography';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { MenuItem } from '@/types';
 
@@ -63,7 +64,7 @@ export function FeatureDish({ item, left, soldOut, diet, onOpen, control, accent
           <PhotoNote item={item} left={left} soldOut={soldOut} right />
           <View style={styles.featureText}>
             <Text style={styles.featureName} maxFontSizeMultiplier={1.25}>
-              {item.name}
+              {dishTitle(item.name)}
             </Text>
             <Text style={styles.featurePrice} maxFontSizeMultiplier={1.3}>
               {formatCents(item.priceCents)}
@@ -100,7 +101,7 @@ export function GridDish({ item, left, soldOut, diet, onOpen, control, width }: 
         </View>
         <View style={styles.gridText}>
           <Text style={styles.gridName} numberOfLines={2}>
-            {item.name}
+            {dishTitle(item.name)}
           </Text>
           <Text style={styles.price}>
             {formatCents(item.priceCents)}
@@ -126,7 +127,7 @@ export function RowDish({ item, left, soldOut, diet, onOpen, control }: DishView
         style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.85 }]}>
         {item.photoUri ? <Photo uri={item.photoUri} size="thumb" style={styles.rowPhoto} /> : null}
         <View style={styles.rowText}>
-          <Text style={styles.gridName}>{item.name}</Text>
+          <Text style={styles.gridName}>{dishTitle(item.name)}</Text>
           {item.description ? (
             <Text style={styles.rowDescription} numberOfLines={2}>
               {item.description}

@@ -9,6 +9,7 @@ import { normalizeMenuItem } from '@/lib/migrate';
 import { clockRange, dayOf } from '@/lib/schedule';
 import { startWith, tasteFeed, temptingPhotos } from '@/lib/taste';
 import { alpha, kitchenTint, mix } from '@/lib/tint';
+import { dishTitle } from '@/lib/typography';
 import { INITIAL_STATE, reducer } from '@/state/reducer';
 
 const local = (h: number, m = 0) => new Date(2026, 10, 14, h, m).toISOString();
@@ -155,4 +156,10 @@ describe('drop photo', () => {
     expect(dropPhoto(susie, { ...drop, itemIds: ['ss_pound_cake'] })).toBe('demo:pound-cake');
     expect(dropPhoto({ ...susie, menu: [] }, drop)).toBe(susie.coverUris[0]);
   });
+});
+
+test('a count in brackets stays with the last word of a dish name', () => {
+  expect(dishTitle('Overnight Cinnamon Rolls (6)')).toBe('Overnight Cinnamon Rolls\u00A0(6)');
+  expect(dishTitle('Sour Cherry Pie')).toBe('Sour Cherry Pie');
+  expect(dishTitle('Tarts (blackberry and lemon)')).toBe('Tarts (blackberry and lemon)');
 });

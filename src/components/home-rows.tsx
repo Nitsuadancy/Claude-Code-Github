@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatMonthDay } from '@/lib/orders';
 import { formatCents } from '@/lib/money';
+import { dishTitle } from '@/lib/typography';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { MenuItem, Order, Restaurant } from '@/types';
 
@@ -127,7 +128,7 @@ export function DishTile({ item, restaurant, onPress }: { item: MenuItem; restau
       <LinearGradient colors={SHADE} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.tileText}>
         <Text style={styles.tileName} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-          {item.name}
+          {dishTitle(item.name)}
         </Text>
         <Text style={styles.tilePrice} maxFontSizeMultiplier={1.2}>
           {formatCents(item.priceCents)}

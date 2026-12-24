@@ -45,6 +45,7 @@ import { supabase } from '@/lib/supabase';
 import { temptingPhotos } from '@/lib/taste';
 import { useAllRestaurants, useRestaurant, useServerRefresh, useStore } from '@/state/store';
 import { useAccountGate } from '@/lib/use-account-gate';
+import { dishTitle } from '@/lib/typography';
 import { colors, fonts, gutter, radius, spacing } from '@/theme';
 
 export default function Cart() {
@@ -271,7 +272,7 @@ export default function Cart() {
                   )}
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={styles.itemName} numberOfLines={3}>
-                      {line.name}
+                      {dishTitle(line.name)}
                     </Text>
                     <Text style={styles.each}>{formatCents(line.priceCents * line.quantity)}</Text>
                   </View>

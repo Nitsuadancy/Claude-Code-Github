@@ -24,7 +24,7 @@ export function CollectionCard({
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${collection.title}. ${collection.tagline} ${count} kitchens`}
+      accessibilityLabel={`${collection.title}. ${collection.tagline} ${count} ${count === 1 ? 'kitchen' : 'kitchens'}`}
       onPress={onPress}
       style={styles.card}>
       {photoUri ? <Photo uri={photoUri} size="card" style={StyleSheet.absoluteFill} /> : null}

@@ -33,7 +33,7 @@ export default function SetupOverview() {
   const completed = SETUP_STEPS.filter((s) => done[s.key]).length;
 
   const insets = useSafeAreaInsets();
-  const title = restaurant?.name.trim() ? `Let’s open ${restaurant.name.trim()}` : 'Let’s set up your kitchen';
+  const title = restaurant?.name.trim() ? `Let’s open ${restaurant.name.trim()}` : 'Let’s set up\nyour kitchen';
   // Their own cover once they've added one; until then, shelves of someone's morning bake.
   const cover = restaurant?.coverUris[0] ?? 'demo:bread-shelves';
 
