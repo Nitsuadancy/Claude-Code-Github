@@ -80,14 +80,14 @@ export function ChefCard({ restaurant }: { restaurant: Restaurant }) {
           onPress={() => setExpanded((e) => !e)}
           accessibilityRole={long ? 'button' : undefined}
           accessibilityHint={long ? (expanded ? 'Show less' : 'Read the full story') : undefined}>
-          <Text style={styles.bio} numberOfLines={expanded || !long ? undefined : 4}>
+          <Text style={styles.bio} numberOfLines={expanded || !long ? undefined : 5}>
             “{bio}”
           </Text>
           {long ? <Text style={styles.more}>{expanded ? 'Show less' : 'Read more'}</Text> : null}
         </Pressable>
       ) : null}
       <View style={styles.header}>
-        <ChefAvatar name={restaurant.chefName} photoUri={restaurant.chefPhotoUri} size={40} />
+        <ChefAvatar name={restaurant.chefName} photoUri={restaurant.chefPhotoUri} size={46} />
         <View style={{ flex: 1, gap: 1 }}>
           <View style={styles.nameRow}>
             <Text style={styles.name}>{restaurant.chefName}</Text>
@@ -114,28 +114,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   initials: { fontFamily: fonts.display, color: colors.gold },
-  card: {
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-  },
+  card: { gap: spacing.md + 4 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { fontFamily: fonts.display, fontSize: 17, color: colors.ivory },
-  verified: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted },
-  bio: {
-    flex: 1,
-    fontFamily: fonts.displayItalic,
-    fontSize: 21,
-    lineHeight: 30,
-    color: colors.ivory,
-  },
-  more: {
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    color: colors.gold,
-    marginTop: spacing.sm,
-  },
+  name: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.ivory },
+  verified: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
+  bio: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 31, letterSpacing: -0.5, color: colors.ivory },
+  more: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold, marginTop: spacing.sm },
 });

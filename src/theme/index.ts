@@ -1,17 +1,31 @@
 /**
  * Manna design tokens.
  *
- * Quiet luxury: a deep neutral black, warm white type and champagne gold kept
- * for the brand and a few highlights. Photography carries the color.
+ * Three materials on a warm black: light (a glow taken from the food itself),
+ * glass (controls that float over photos) and paper (tickets, receipts and
+ * passports). Champagne gold is kept for the brand and a few highlights.
  */
 export const colors = {
   // Surfaces, darkest to lightest.
-  bg: '#0B0B0B',
-  surface: '#161616',
-  surfaceRaised: '#1F1F1E',
-  border: '#272726',
-  borderStrong: '#3B3A37',
-  hairline: 'rgba(255, 255, 255, 0.10)',
+  bg: '#0A0908',
+  surface: '#161412',
+  surfaceRaised: '#211E1B',
+  border: '#292521',
+  borderStrong: '#3E3933',
+  hairline: 'rgba(255, 246, 232, 0.10)',
+
+  // Glass: controls and cards that let the light behind them through.
+  glass: 'rgba(24, 21, 18, 0.62)',
+  glassSolid: 'rgba(26, 23, 20, 0.96)',
+  veil: 'rgba(255, 246, 232, 0.07)',
+  veilStrong: 'rgba(255, 246, 232, 0.12)',
+
+  // Paper: tickets, receipts, invite codes.
+  paper: '#F6F0E4',
+  paperShade: '#E9E0CF',
+  ink: '#1C1712',
+  inkMuted: '#6B6154',
+  inkGold: '#8A6420',
 
   // Champagne gold, from the logo's rays.
   gold: '#D4B26E',
@@ -24,8 +38,8 @@ export const colors = {
   // Type.
   ivory: '#F7F4EE',
   text: '#ECE9E3',
-  textMuted: '#9A968F',
-  textFaint: '#64625D',
+  textMuted: '#A39D94',
+  textFaint: '#777168',
 
   success: '#7FC79A',
   danger: '#F08A76',
@@ -62,12 +76,25 @@ export const spacing = {
   xxl: 48,
 } as const;
 
+/** Space between content and the edge of the screen. */
+export const gutter = 20;
+
 /** Smooth, generous corners, like iOS. */
 export const radius = {
-  sm: 10,
-  md: 16,
-  lg: 24,
+  sm: 12,
+  md: 18,
+  lg: 26,
+  xl: 34,
   pill: 999,
+} as const;
+
+/** Lifts paper and floating controls off the page. */
+export const shadow = {
+  shadowColor: '#000000',
+  shadowOpacity: 0.45,
+  shadowRadius: 24,
+  shadowOffset: { width: 0, height: 12 },
+  elevation: 12,
 } as const;
 
 /** react-native-web colors the Switch knob with its own prop; native uses thumbColor. */

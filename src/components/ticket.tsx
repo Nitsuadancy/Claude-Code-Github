@@ -2,14 +2,16 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatCents } from '@/lib/money';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
+
+import { Paper } from './material';
 
 export interface TicketLine {
   label: string;
   cents: number;
 }
 
-/** The order summary: items, charges and a large total, on a quiet card. */
+/** The order summary as a paper receipt: items, charges and a large total, with tear lines between. */
 export function Ticket({
   heading,
   items = [],
@@ -17,7 +19,7 @@ export function Ticket({
   totalCents,
   footer,
 }: {
-  /** Mono line at the top, e.g. "No. 0472 · Cafe Parmesan". */
+  /** The line at the top, e.g. "No. 0472 · Cafe Parmesan". */
   heading?: string;
   items?: TicketLine[];
   charges: TicketLine[];
@@ -25,60 +27,55 @@ export function Ticket({
   footer?: ReactNode;
 }) {
   return (
-    <View style={styles.ticket}>
-      {heading ? <Text style={styles.heading}>{heading}</Text> : null}
-      {items.length ? (
-        <View style={styles.block}>
-          {items.map((l) => (
-            <TicketRow key={l.label} label={l.label} cents={l.cents} strong />
+    <Paper
+      sections={[
+        heading || items.length ? (
+          <View key="items" style={{ gap: spacing.md }}>
+            {heading ? <Text style={styles.heading}>{heading}</Text> : null}
+            {items.length ? (
+              <View style={styles.block}>
+                {items.map((l) => (
+                  <TicketRow key={l.label} label={l.label} cents={l.cents} strong />
+                ))}
+              </View>
+            ) : null}
+          </View>
+        ) : null,
+        <View key="charges" style={styles.block}>
+          {charges.map((l) => (
+            <TicketRow key={l.label} label={l.label} cents={l.cents} />
           ))}
-        </View>
-      ) : null}
-      <View style={styles.block}>
-        {charges.map((l) => (
-          <TicketRow key={l.label} label={l.label} cents={l.cents} />
-        ))}
-      </View>
-      <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Total</Text>
-        <Text style={styles.totalValue}>{formatCents(totalCents)}</Text>
-      </View>
-      {footer}
-    </View>
+        </View>,
+        <View key="total" style={{ gap: 12 }}>
+          <View style={styles.row} accessible accessibilityLabel={`Total, ${formatCents(totalCents)}`}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>{formatCents(totalCents)}</Text>
+          </View>
+          {footer}
+        </View>,
+      ]}
+    />
   );
 }
 
 function TicketRow({ label, cents, strong }: TicketLine & { strong?: boolean }) {
   return (
     <View style={styles.row} accessible accessibilityLabel={`${label}, ${formatCents(cents)}`}>
-      <Text style={[styles.label, strong && { color: colors.text }]} numberOfLines={2}>
+      <Text style={[styles.label, strong && styles.strong]} numberOfLines={2}>
         {label}
       </Text>
-      <Text style={[styles.amount, strong && { color: colors.text }]}>{formatCents(cents)}</Text>
+      <Text style={[styles.amount, strong && styles.strong]}>{formatCents(cents)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  ticket: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md + 2,
-    gap: spacing.md,
-  },
-  heading: { fontFamily: fonts.medium, fontSize: 13, color: colors.textFaint },
-  block: { gap: 6 },
+  heading: { fontFamily: fonts.semibold, fontSize: 14, color: colors.inkGold },
+  block: { gap: 9 },
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
-  label: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, flexShrink: 1 },
-  amount: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-  },
-  totalLabel: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.4, color: colors.ivory },
-  totalValue: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.4, color: colors.ivory, fontVariant: ['tabular-nums'] },
+  label: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.inkMuted, flexShrink: 1 },
+  amount: { fontFamily: fonts.medium, fontSize: 15, color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+  strong: { fontFamily: fonts.semibold, color: colors.ink },
+  totalLabel: { fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.6, color: colors.ink },
+  totalValue: { fontFamily: fonts.display, fontSize: 26, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] },
 });

@@ -7,40 +7,55 @@ import { confirmAction, notify } from '@/lib/alert';
 import { resetTo } from '@/lib/navigation';
 import { formatE164UsPhone, isValidEmail } from '@/lib/validation';
 import { useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
-import { GoldButton, Heading, type IconName, TextField, Wordmark } from './ui';
-import { Icon } from './icon';
+import { Group, ListRow } from './list';
+import { GoldButton, Heading, TextField, Wordmark } from './ui';
 
 /** For a customer browsing before signing in: sign in, open a kitchen, help and the legal pages. */
 export function GuestSettings() {
   const { dispatch } = useStore();
   return (
     <>
-      <View style={styles.list}>
-        <Row
+      <Group title="Account">
+        <ListRow
           icon="account-outline"
           label="Sign in or join"
           onPress={() => router.push({ pathname: '/login', params: { then: '/foodie/profile' } })}
         />
-        <View style={styles.rowDivider} />
-        <Row
+        <ListRow
           icon="chef-hat"
           label="Become a Culinary Entrepreneur"
+          detail="Open your own kitchen on Manna"
           onPress={() => {
             dispatch({ type: 'chooseRole', role: 'chef' });
             resetTo('/login');
           }}
         />
-      </View>
-      <View style={styles.list}>
-        <Row icon="lifebuoy" label="Help & support" onPress={() => router.push('/support')} />
-        <View style={styles.rowDivider} />
-        <Row icon="file-document-outline" label="Terms of Service" onPress={() => router.push('/legal/terms')} />
-        <View style={styles.rowDivider} />
-        <Row icon="shield-lock-outline" label="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
-      </View>
+      </Group>
+      <AboutManna />
+      <Colophon />
     </>
+  );
+}
+
+function AboutManna() {
+  return (
+    <Group title="Help and legal">
+      <ListRow icon="lifebuoy" label="Help & support" onPress={() => router.push('/support')} />
+      <ListRow icon="file-document-outline" label="Terms of Service" onPress={() => router.push('/legal/terms')} />
+      <ListRow icon="shield-lock-outline" label="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
+    </Group>
+  );
+}
+
+function Colophon() {
+  return (
+    <View style={styles.footer}>
+      <Wordmark width={96} />
+      <Text style={styles.version}>Version {Constants.expoConfig?.version ?? '0.1.0'} · Made with care</Text>
+      <Text style={styles.version}>Demo kitchen photos from Wikimedia Commons</Text>
+    </View>
   );
 }
 
@@ -95,20 +110,21 @@ export function AccountSettings({ showIdentity = true }: { showIdentity?: boolea
   };
 
   return (
-    <View style={{ gap: spacing.xl }}>
+    <View style={{ gap: 32 }}>
       {showIdentity ? (
         <View style={styles.identity}>
           <View style={styles.avatar}>
             <Text style={styles.initials}>{initials || 'M'}</Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Heading size={22}>{user.name || 'Your name'}</Heading>
+            <Heading size={26}>{user.name || 'Your name'}</Heading>
             <Text style={styles.role}>{user.role === 'chef' ? 'Culinary Entrepreneur' : 'Foodie'}</Text>
           </View>
         </View>
       ) : null}
 
-      <View style={{ gap: spacing.lg }}>
+      <View style={{ gap: 12 }}>
+        <Text style={styles.label}>Your details</Text>
         <TextField label="Full name" icon="account-outline" value={name} onChangeText={setName} />
         <TextField
           label={user.role === 'chef' ? 'Email' : 'Email (optional)'}
@@ -123,39 +139,18 @@ export function AccountSettings({ showIdentity = true }: { showIdentity?: boolea
         <GoldButton title="Save changes" variant="outline" onPress={save} />
       </View>
 
-      <View style={styles.list}>
-        <Row
+      <Group title="Account">
+        <ListRow
           icon={user.role === 'chef' ? 'silverware-variant' : 'chef-hat'}
           label={user.role === 'chef' ? 'Switch to Foodie' : 'Become a Culinary Entrepreneur'}
+          detail={user.role === 'chef' ? 'Order from other kitchens' : 'Open your own kitchen on Manna'}
           onPress={switchRole}
         />
-      </View>
+        {user.isAdmin ? <ListRow icon="shield-lock-outline" label="Manna team tools" onPress={() => router.push('/admin')} /> : null}
+        <ListRow icon="logout" label="Sign out" onPress={signOut} trailing={null} />
+      </Group>
 
-      {user.isAdmin ? (
-        <View style={styles.list}>
-          <Row icon="shield-lock-outline" label="Manna team tools" onPress={() => router.push('/admin')} />
-        </View>
-      ) : null}
-
-      <View style={styles.list}>
-        <Row icon="lifebuoy" label="Help & support" onPress={() => router.push('/support')} />
-        <View style={styles.rowDivider} />
-        <Row
-          icon="file-document-outline"
-          label="Terms of Service"
-          onPress={() => router.push('/legal/terms')}
-        />
-        <View style={styles.rowDivider} />
-        <Row
-          icon="shield-lock-outline"
-          label="Privacy Policy"
-          onPress={() => router.push('/legal/privacy')}
-        />
-      </View>
-
-      <View style={styles.list}>
-        <Row icon="logout" label="Sign out" onPress={signOut} plain />
-      </View>
+      <AboutManna />
 
       {/* Deleting is rare and permanent, so it sits apart from everyday actions. */}
       <Pressable
@@ -166,66 +161,20 @@ export function AccountSettings({ showIdentity = true }: { showIdentity?: boolea
         <Text style={styles.deleteText}>Delete account</Text>
       </Pressable>
 
-      <View style={styles.footer}>
-        <Wordmark width={96} />
-        <Text style={styles.version}>Version {Constants.expoConfig?.version ?? '0.1.0'} · Made with care</Text>
-        <Text style={styles.version}>Demo kitchen photos: Wikimedia Commons contributors (CC licenses)</Text>
-      </View>
+      <Colophon />
     </View>
-  );
-}
-
-function Row({
-  icon,
-  label,
-  onPress,
-  plain,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  /** An action that happens here, not a page to open: no chevron. */
-  plain?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.goldTint }]}>
-      <Icon name={icon} size={20} color={plain ? colors.textMuted : colors.gold} />
-      <Text style={styles.rowText}>{label}</Text>
-      {!plain ? <Icon name="chevron-right" size={20} color={colors.textFaint} /> : null}
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  initials: { fontFamily: fonts.display, fontSize: 24, color: colors.gold },
-  role: { fontFamily: fonts.displayItalic, fontSize: 15, color: colors.textMuted },
-  error: { fontFamily: fonts.body, color: colors.danger, fontSize: 14 },
-  list: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: 56 },
-  rowText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.text },
+  avatar: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.veilStrong },
+  initials: { fontFamily: fonts.display, fontSize: 25, color: colors.gold },
+  role: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
+  label: { fontFamily: fonts.semibold, fontSize: 15, letterSpacing: -0.1, color: colors.textMuted, paddingHorizontal: 4 },
+  error: { fontFamily: fonts.medium, color: colors.danger, fontSize: 14 },
   deleteLink: { alignSelf: 'center', paddingVertical: spacing.xs },
-  deleteText: { fontFamily: fonts.medium, fontSize: 14, color: colors.danger },
-  footer: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, opacity: 0.8 },
-  version: { fontFamily: fonts.body, fontSize: 11, color: colors.textFaint, letterSpacing: 0.4, textAlign: 'center' },
-  rowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 52 },
+  deleteText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.danger },
+  footer: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md, opacity: 0.8 },
+  version: { fontFamily: fonts.body, fontSize: 13, color: colors.textFaint, textAlign: 'center' },
 });

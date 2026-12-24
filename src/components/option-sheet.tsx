@@ -1,10 +1,12 @@
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts, radius, spacing } from '@/theme';
+import * as haptics from '@/lib/haptics';
+import { colors, fonts } from '@/theme';
 
-import { GoldButton, Heading } from './ui';
 import { Icon } from './icon';
+import { Group, ListRow } from './list';
+import { Sheet } from './sheet';
+import { GoldButton } from './ui';
 
 export interface Option<T extends string> {
   value: T;
@@ -33,6 +35,7 @@ export function OptionSheet<T extends string>({
   onClose: () => void;
 }) {
   const toggle = (value: T) => {
+    haptics.tap();
     if (!multiple) {
       onSelect([value]);
       onClose();
@@ -42,80 +45,50 @@ export function OptionSheet<T extends string>({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      <SafeAreaView edges={['bottom']} style={styles.sheet}>
-        <View style={styles.handle} />
-        <View style={styles.header}>
-          <Heading size={22}>{title}</Heading>
-          {multiple && selected.length > 0 ? (
-            <Pressable onPress={() => onSelect([])} hitSlop={8}>
-              <Text style={styles.clear}>Clear</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        <FlatList
-          data={options}
-          keyExtractor={(o) => o.value}
-          style={{ maxHeight: 420 }}
-          // Lists here are short (at most 48 time slots); render them fully for smooth scrolling.
-          initialNumToRender={options.length}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          renderItem={({ item }) => {
-            const isSelected = selected.includes(item.value);
-            return (
-              <Pressable
-                accessibilityRole={multiple ? 'checkbox' : 'radio'}
-                accessibilityState={{ checked: isSelected }}
-                onPress={() => toggle(item.value)}
-                style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.goldTint }]}>
-                <Text style={[styles.optionText, isSelected && { color: colors.gold }]}>{item.label}</Text>
-                {isSelected ? <Icon name="check" size={20} color={colors.gold} /> : null}
-              </Pressable>
-            );
-          }}
-        />
-        {multiple ? <GoldButton title="Done" onPress={onClose} style={{ marginTop: spacing.md }} /> : null}
-      </SafeAreaView>
-    </Modal>
+    <Sheet
+      visible={visible}
+      title={title}
+      onClose={onClose}
+      right={
+        multiple && selected.length > 0 ? (
+          <Pressable accessibilityRole="button" onPress={() => onSelect([])} hitSlop={8} style={styles.clear}>
+            <Text style={styles.clearText}>Clear</Text>
+          </Pressable>
+        ) : null
+      }
+      footer={multiple ? <GoldButton title="Done" onPress={onClose} /> : undefined}>
+      <Group>
+        {options.map((option) => {
+          const on = selected.includes(option.value);
+          return (
+            <ListRow
+              key={option.value}
+              label={option.label}
+              accessibilityLabel={option.label}
+              accessibilityRole={multiple ? 'checkbox' : 'radio'}
+              checked={on}
+              onPress={() => toggle(option.value)}
+              trailing={<CheckMark on={on} />}
+            />
+          );
+        })}
+      </Group>
+    </Sheet>
+  );
+}
+
+/** A round check: filled ivory when on, an empty ring when off. */
+export function CheckMark({ on, size = 24 }: { on: boolean; size?: number }) {
+  return (
+    <View style={[styles.mark, { width: size, height: size, borderRadius: size / 2 }, on && styles.markOn]}>
+      {on ? <Icon name="check" size={size * 0.62} color={colors.ink} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderColor: colors.hairline,
-    padding: spacing.lg,
-    paddingTop: spacing.sm,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-    marginBottom: spacing.md,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  clear: { fontFamily: fonts.medium, color: colors.textMuted, fontSize: 14 },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 15,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.sm,
-  },
-  optionText: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
+  clear: { height: 38, justifyContent: 'center', paddingHorizontal: 4 },
+  clearText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
+  mark: { borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  markOn: { backgroundColor: colors.ivory, borderColor: colors.ivory },
 });

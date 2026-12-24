@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { FormScreen } from '@/components/form-screen';
-import { Icon } from '@/components/icon';
+import { Page } from '@/components/page';
 import { Ticket } from '@/components/ticket';
-import { Body, GoldButton } from '@/components/ui';
+import { Body, GoldButton, Heading } from '@/components/ui';
 import { confirmAction, notify } from '@/lib/alert';
 import {
   canAcceptQuote,
@@ -23,8 +22,8 @@ import { acceptQuote as acceptRemoteQuote } from '@/lib/remote/api';
 import { registerForPush } from '@/lib/push';
 import { payForOrder } from '@/lib/remote/pay';
 import { supabase } from '@/lib/supabase';
-import { useServerRefresh, useStore } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { useRestaurant, useServerRefresh, useStore } from '@/state/store';
+import { colors, fonts, spacing } from '@/theme';
 
 /** A customer's custom order request: what they asked for, and the kitchen's price once it's in. */
 export default function CustomRequestScreen() {
@@ -32,13 +31,14 @@ export default function CustomRequestScreen() {
   const { state, dispatch } = useStore();
   const refreshFromServer = useServerRefresh();
   const request = state.customRequests.find((r) => r.id === id);
+  const restaurant = useRestaurant(request?.restaurantId);
   const me = state.user?.id;
 
   if (!request || request.customerId !== me) {
     return (
-      <FormScreen title="Custom order">
-        <Body muted>That request couldn’t be found.</Body>
-      </FormScreen>
+      <Page title="Request not found" intro="It may have been removed, or it belongs to another account.">
+        {null}
+      </Page>
     );
   }
 
@@ -77,9 +77,24 @@ export default function CustomRequestScreen() {
       'Keep it',
     );
 
+  const dead = request.status === 'declined' || request.status === 'withdrawn';
+
   return (
-    <FormScreen
-      title="Custom order"
+    <Page
+      title={request.occasion}
+      ambient={restaurant?.coverUris[0]}
+      contentStyle={{ gap: 24 }}
+      header={
+        <View style={{ gap: 8 }}>
+          <Text style={styles.kitchen}>{request.restaurantName}</Text>
+          <Heading size={40} style={{ letterSpacing: -1.6 }}>
+            {request.occasion}
+          </Heading>
+          <Text style={[styles.status, { color: dead ? colors.danger : request.status === 'open' ? colors.text : colors.goldBright }]}>
+            {REQUEST_STATUS_LABEL[request.status]}
+          </Text>
+        </View>
+      }
       footer={
         canAcceptQuote(request, now) && totals ? (
           <View style={{ gap: spacing.sm }}>
@@ -98,49 +113,18 @@ export default function CustomRequestScreen() {
           />
         ) : undefined
       }>
-      <View style={{ gap: 4 }}>
-        <Text style={styles.kitchen}>{request.restaurantName}</Text>
-        <Text style={styles.title}>{request.occasion}</Text>
-        <Text
-          style={[
-            styles.status,
-            {
-              color:
-                request.status === 'declined' || request.status === 'withdrawn'
-                  ? colors.danger
-                  : request.status === 'open'
-                    ? colors.textMuted
-                    : colors.gold,
-            },
-          ]}>
-          {REQUEST_STATUS_LABEL[request.status]}
-        </Text>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.details}>{request.details}</Text>
-        <Text style={styles.meta}>
-          For {request.servings} {request.servings === 1 ? 'person' : 'people'} · Needed {formatNeededBy(request.neededBy)}
-          {request.budgetCents ? ` · Budget ${formatCents(request.budgetCents)}` : ''}
-        </Text>
+      <Text style={styles.details}>{request.details}</Text>
+      <View style={styles.facts}>
+        <Fact label="Needed" value={formatNeededBy(request.neededBy)} />
+        <Fact label="Serves" value={`${request.servings}`} />
+        {request.budgetCents ? <Fact label="Budget" value={formatCents(request.budgetCents)} /> : null}
       </View>
 
       {request.status === 'open' ? (
-        <View style={styles.waiting}>
-          <Icon name="progress-clock" size={20} color={colors.gold} />
-          <Body muted style={{ flex: 1, fontSize: 14 }}>
-            {request.restaurantName} will send a price and a pickup time. You’ll see it in Activity.
-          </Body>
-        </View>
+        <Body muted>{request.restaurantName} will send a price and a pickup time. You’ll see it in Activity.</Body>
       ) : null}
-
       {request.status === 'declined' ? (
-        <View style={styles.waiting}>
-          <Icon name="close-circle-outline" size={20} color={colors.danger} />
-          <Body muted style={{ flex: 1, fontSize: 14 }}>
-            {request.declineNote ? `“${request.declineNote}”` : `${request.restaurantName} can’t take this one.`}
-          </Body>
-        </View>
+        <Body>{request.declineNote ? `“${request.declineNote}”` : `${request.restaurantName} can’t take this one.`}</Body>
       ) : null}
 
       {quote && totals && (request.status === 'quoted' || request.status === 'accepted') ? (
@@ -155,7 +139,7 @@ export default function CustomRequestScreen() {
           footer={
             <View style={{ gap: spacing.sm }}>
               {quote.note ? <Text style={styles.quoteNote}>“{quote.note}”</Text> : null}
-              <Text style={styles.fine}>Movement fee: {MOVEMENT_FEE_TERMS}. The pickup address is shared once you order.</Text>
+              <Text style={styles.paperFine}>Movement fee: {MOVEMENT_FEE_TERMS}. The pickup address is shared once you order.</Text>
             </View>
           }
         />
@@ -172,18 +156,28 @@ export default function CustomRequestScreen() {
           onPress={withdraw}
         />
       ) : null}
-    </FormScreen>
+    </Page>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ gap: 3, flexShrink: 1 }} accessible accessibilityLabel={`${label}: ${value}`}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  kitchen: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
-  title: { fontFamily: fonts.display, fontSize: 28, color: colors.ivory },
-  status: { fontFamily: fonts.semibold, fontSize: 13 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  details: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ivory },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  waiting: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  quoteNote: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.text, fontStyle: 'italic' },
-  fine: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.textMuted, textAlign: 'center' },
+  kitchen: { fontFamily: fonts.semibold, fontSize: 16, color: 'rgba(247,244,238,0.8)' },
+  status: { fontFamily: fonts.semibold, fontSize: 19, letterSpacing: -0.4 },
+  details: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 27, letterSpacing: -0.2, color: colors.ivory },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32, rowGap: spacing.md },
+  factLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
+  factValue: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5, color: colors.ivory },
+  // These two sit on the paper quote.
+  quoteNote: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink },
+  paperFine: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  fine: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted, textAlign: 'center' },
 });

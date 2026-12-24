@@ -4,6 +4,7 @@ import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { colors, spacing } from '@/theme';
 
+import { FoodFan } from './food-fan';
 import { FadeIn } from './motion';
 import { Body, GoldButton, Heading } from './ui';
 
@@ -108,6 +109,7 @@ export function EmptyState({
   body,
   action,
   compact = false,
+  photos,
   style,
 }: {
   art: EmptyArt;
@@ -115,17 +117,19 @@ export function EmptyState({
   body?: string;
   action?: { title: string; onPress: () => void };
   compact?: boolean;
+  /** Dishes to show in place of the drawing, where there's food nearby to tempt them with. */
+  photos?: string[];
   style?: StyleProp<ViewStyle>;
 }) {
   return (
     <FadeIn style={[compact ? styles.compact : styles.wrap, style]}>
-      <EmptyArtwork art={art} size={compact ? 84 : 120} />
+      {photos && photos.length >= 3 ? <FoodFan photos={photos} /> : <EmptyArtwork art={art} size={compact ? 84 : 120} />}
       <View style={styles.text}>
-        <Heading size={compact ? 18 : 22} style={styles.center}>
+        <Heading size={compact ? 20 : 30} style={styles.center}>
           {title}
         </Heading>
         {body ? (
-          <Body muted style={[styles.center, compact && { fontSize: 14 }]}>
+          <Body muted style={[styles.center, styles.body, compact && { fontSize: 15, lineHeight: 21 }]}>
             {body}
           </Body>
         ) : null}
@@ -140,4 +144,5 @@ const styles = StyleSheet.create({
   compact: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   text: { alignItems: 'center', gap: spacing.sm, maxWidth: 320 },
   center: { textAlign: 'center' },
+  body: { fontSize: 16, lineHeight: 23 },
 });

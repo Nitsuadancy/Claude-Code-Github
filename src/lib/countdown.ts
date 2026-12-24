@@ -20,3 +20,22 @@ export function isUrgent(to: string | Date, now: Date, hours = URGENT_HOURS): bo
   const ms = new Date(to).getTime() - now.getTime();
   return ms > 0 && ms <= hours * 3_600_000;
 }
+
+export interface CountdownPart {
+  value: number;
+  unit: 'days' | 'hrs' | 'min';
+}
+
+/** Time left as tiles: days, hours and minutes, dropping days once there are none. Null once it's passed. */
+export function countdownParts(to: string | Date, now: Date): CountdownPart[] | null {
+  const ms = new Date(to).getTime() - now.getTime();
+  if (ms <= 0) return null;
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const parts: CountdownPart[] = [
+    { value: hours, unit: 'hrs' },
+    { value: minutes % 60, unit: 'min' },
+  ];
+  return days > 0 ? [{ value: days, unit: 'days' }, ...parts] : parts;
+}

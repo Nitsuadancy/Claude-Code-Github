@@ -34,7 +34,7 @@ export function CoachMarks({
               Tip {index + 1} of {steps.length}
             </Eyebrow>
           ) : null}
-          <Heading size={24}>{step.title}</Heading>
+          <Heading size={28}>{step.title}</Heading>
           <Text style={styles.body}>{step.body}</Text>
           {steps.length > 1 ? (
             <View style={styles.dots}>
@@ -70,15 +70,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingBottom: spacing.xxl,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  body: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted, lineHeight: 22 },
+  card: { backgroundColor: colors.surfaceRaised, borderRadius: radius.xl, padding: 24, gap: 10 },
+  body: { fontFamily: fonts.body, fontSize: 16, color: colors.text, lineHeight: 23 },
   dots: { flexDirection: 'row', gap: 6, marginTop: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
   dotActive: { width: 24, backgroundColor: colors.gold },

@@ -1,28 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
-import { Pulse } from '@/components/motion';
-import { OrderCelebration } from '@/components/order-celebration';
+import { DateBlock } from '@/components/date-block';
+import { Icon } from '@/components/icon';
 import { KitchenUpdates } from '@/components/kitchen-updates';
-import { MessageButton } from '@/components/message-button';
+import { Glass, Paper } from '@/components/material';
+import { Breathe } from '@/components/motion';
+import { OrderCelebration } from '@/components/order-celebration';
 import { OrderHelpSheet } from '@/components/order-help-sheet';
+import { Page } from '@/components/page';
 import { PassportStamp } from '@/components/passport';
 import { PickupSpot } from '@/components/pickup-spot';
 import { RateOrderSheet, Stars } from '@/components/reviews';
 import { Ticket } from '@/components/ticket';
-import {
-  BackButton,
-  Body,
-  Card,
-  Eyebrow,
-  GoldButton,
-  Heading,
-  type IconName,
-  Screen,
-} from '@/components/ui';
+import { GoldButton, Heading, IconCircleButton, type IconName } from '@/components/ui';
 import { confirmAction, notify } from '@/lib/alert';
 import { addPickupToCalendar } from '@/lib/calendar';
 import * as haptics from '@/lib/haptics';
@@ -48,9 +42,9 @@ import { directionsUrl, helpTopicsFor, pickupEvent } from '@/lib/order-extras';
 import { publicName } from '@/lib/reviews';
 import { formatPickup } from '@/lib/schedule';
 import { newId } from '@/lib/validation';
-import { useRestaurant, useStore } from '@/state/store';
+import { useRestaurant, useStore, useUnreadMessages } from '@/state/store';
 import { colors, fonts, radius, spacing } from '@/theme';
-import { Icon } from '@/components/icon';
+import type { Order, OrderStatus } from '@/types';
 
 /** Live tracking for one order, with a celebration when it was just placed. */
 export default function OrderTracking() {
@@ -63,6 +57,7 @@ export default function OrderTracking() {
   const [helping, setHelping] = useState(false);
   const [savingReceipt, setSavingReceipt] = useState(false);
   const receipt = useRef<ComponentRef<typeof View>>(null);
+  const unread = useUnreadMessages(id);
   const myReview = state.reviews.find((r) => r.orderId === id);
   const endCelebration = useCallback(() => setCelebrating(false), []);
 
@@ -72,17 +67,14 @@ export default function OrderTracking() {
 
   if (!order) {
     return (
-      <Screen style={{ padding: spacing.lg, gap: spacing.lg }}>
-        <BackButton />
-        <Body>That order couldn’t be found.</Body>
-      </Screen>
+      <Page title="Order not found" intro="It may have been removed, or it belongs to another account.">
+        <GoldButton title="See your orders" variant="outline" onPress={() => router.replace('/foodie/orders')} />
+      </Page>
     );
   }
 
   const chefName = restaurant?.chefName ?? order.restaurantName;
   const declined = endedWithoutSale(order.status);
-  const current = ORDER_PROGRESS.indexOf(order.status);
-  const timeFor = (status: string) => order.statusHistory.find((h) => h.status === status)?.at;
   const mine = order.customerId === state.user?.id;
   const addressShared = isAddressShared(order.status) && order.pickupAddress.trim().length > 0;
   const helpTopics = helpTopicsFor(order.status);
@@ -107,87 +99,72 @@ export default function OrderTracking() {
     }
   };
 
+  const active = isActive(order.status);
+  const now = new Date();
+  const dish = order.lines
+    .map((l) => restaurant?.menu.find((m) => m.id === l.itemId || m.name === l.name)?.photoUri)
+    .find(Boolean);
+  const here = mine && canSayArrived(order, now);
+
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
-        <BackButton
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/foodie/orders'))}
-        />
-
-        <View style={styles.header}>
-          <Text style={styles.ticketNo}>
-            No. {orderNumber(order.id)} · {order.restaurantName}
-          </Text>
-          <Heading size={30}>{ORDER_HEADLINE[order.status]}</Heading>
-          {isActive(order.status) ? (
-            <View style={styles.eta}>
-              <Icon name="timer-sand" size={16} color={colors.gold} />
-              <Text style={styles.etaText}>
-                {order.scheduledFor
-                  ? formatPickup(order.scheduledFor, order.pickupBy, new Date())
-                  : pickupStatusLine(order)}
-              </Text>
+    <View style={{ flex: 1 }}>
+      <Page
+        title={ORDER_HEADLINE[order.status]}
+        ambient={dish ?? restaurant?.coverUris[0]}
+        contentStyle={{ gap: 26 }}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/foodie/orders'))}
+        right={mine && !order.issue ? <IconCircleButton icon="lifebuoy" label="Get help with this order" onPress={() => setHelping(true)} /> : null}
+        footer={
+          here ? (
+            <GoldButton
+              title="I’m here"
+              icon="map-marker-outline"
+              onPress={() => {
+                haptics.success();
+                dispatch({ type: 'markArrived', orderId: order.id, customerId: order.customerId });
+              }}
+            />
+          ) : undefined
+        }
+        header={
+          <View style={{ gap: 22 }}>
+            <View style={{ gap: 8 }}>
+              <Pressable
+                accessibilityRole="link"
+                disabled={!restaurant}
+                onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: order.restaurantId } })}
+                hitSlop={8}
+                style={styles.kitchenRow}>
+                <Text style={styles.kitchen} numberOfLines={1}>
+                  {order.restaurantName}
+                </Text>
+                {restaurant ? <Icon name="chevron-right" size={16} color={colors.textMuted} /> : null}
+              </Pressable>
+              <Heading size={40} style={{ letterSpacing: -1.6 }}>
+                {ORDER_HEADLINE[order.status]}
+              </Heading>
+              {active ? (
+                <Text style={styles.eta}>
+                  {order.scheduledFor ? formatPickup(order.scheduledFor, order.pickupBy, now) : pickupStatusLine(order)}
+                </Text>
+              ) : null}
             </View>
-          ) : null}
-        </View>
-
-        {!declined ? (
-          <Card>
-            {ORDER_PROGRESS.map((status, i) => {
-              const done = i <= current;
-              const now = i === current && isActive(order.status);
-              const at = timeFor(status);
-              const last = i === ORDER_PROGRESS.length - 1;
-              return (
-                <View key={status} style={styles.step}>
-                  <View style={styles.rail}>
-                    {now ? (
-                      <Pulse size={22} color={colors.gold}>
-                        <View style={styles.dotNow}>
-                          <View style={styles.dotCore} />
-                        </View>
-                      </Pulse>
-                    ) : done ? (
-                      <Icon name="check-circle" size={22} color={colors.gold} />
-                    ) : (
-                      <Icon name="checkbox-blank-circle-outline" size={22} color={colors.borderStrong} />
-                    )}
-                    {!last ? <View style={[styles.line, i < current && { backgroundColor: colors.gold }]} /> : null}
-                  </View>
-                  <View style={styles.stepText}>
-                    <Text style={[styles.stepLabel, !done && { color: colors.textFaint }, now && { color: colors.gold }]}>
-                      {ORDER_STATUS_LABEL[status]}
-                    </Text>
-                    {at && done ? <Text style={styles.stepTime}>{formatClock(at)}</Text> : null}
-                  </View>
-                </View>
-              );
-            })}
-          </Card>
-        ) : (
-          <Card>
-            <Body>
-              {order.status === 'cancelled'
-                ? 'You cancelled before the kitchen started, so you won’t be charged.'
-                : 'The kitchen couldn’t take this order, so you won’t be charged. Try another dish or another kitchen.'}
-            </Body>
-          </Card>
-        )}
-
-        {order.customerId === state.user?.id && canSayArrived(order, new Date()) ? (
-          <GoldButton
-            title="I’m here"
-            icon="map-marker-outline"
-            onPress={() => {
-              haptics.success();
-              dispatch({ type: 'markArrived', orderId: order.id, customerId: order.customerId });
-            }}
-          />
+            {declined ? null : <Steps order={order} />}
+          </View>
+        }>
+        {declined ? (
+          <Text style={styles.declined}>
+            {order.status === 'cancelled'
+              ? 'You cancelled before the kitchen started, so you won’t be charged.'
+              : 'The kitchen couldn’t take this order, so you won’t be charged. Try another dish or another kitchen.'}
+          </Text>
         ) : null}
-        {order.arrivedAt && isActive(order.status) ? (
-          <Body muted style={{ textAlign: 'center' }}>
-            {chefName} knows you’re here. Hang tight.
-          </Body>
+
+        {order.arrivedAt && active ? (
+          <View style={styles.callout}>
+            <Icon name="map-marker" size={20} color={colors.gold} />
+            <Text style={styles.calloutText}>{chefName} knows you’re here. Hang tight.</Text>
+          </View>
         ) : null}
 
         {mine && stampNumber && restaurant ? (
@@ -195,159 +172,172 @@ export default function OrderTracking() {
             accessibilityRole="button"
             accessibilityLabel={`New passport stamp: ${order.restaurantName} is the ${ordinal(stampNumber)} kitchen in your passport. Open your passport`}
             onPress={() => router.navigate('/foodie/profile')}
-            style={({ pressed }) => [styles.stamp, pressed && { opacity: 0.85 }]}>
-            <PassportStamp restaurant={restaurant} size={60} />
+            style={({ pressed }) => [styles.callout, pressed && { opacity: 0.85 }]}>
+            <PassportStamp restaurant={restaurant} size={62} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.stampEyebrow}>New stamp</Text>
-              <Text style={styles.stampText}>
+              <Text style={styles.calloutText}>
                 {stampNumber === 1
                   ? `${order.restaurantName} is the first kitchen in your passport.`
                   : `${order.restaurantName} is the ${ordinal(stampNumber)} kitchen in your passport.`}
               </Text>
             </View>
-            <Icon name="chevron-right" size={18} color={colors.gold} />
+            <Icon name="chevron-right" size={18} color={colors.textMuted} />
           </Pressable>
         ) : null}
 
-        {order.status === 'completed' && !myReview && order.customerId === state.user?.id ? (
+        {order.status === 'completed' && !myReview && mine ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => setRating(true)}
             style={({ pressed }) => [styles.rateCard, pressed && { opacity: 0.85 }]}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Eyebrow>How was it?</Eyebrow>
-              <Text style={styles.rateTitle}>Rate your meal from {chefName}</Text>
+            <Text style={styles.rateTitle}>How was {chefName}’s food?</Text>
+            <View style={styles.rateStars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Icon key={n} name="star-outline" size={34} color={colors.gold} />
+              ))}
             </View>
-            <Stars value={0} size={20} />
           </Pressable>
         ) : null}
         {myReview ? (
           <View style={styles.thanks}>
-            <Stars value={myReview.stars} size={16} />
+            <Stars value={myReview.stars} size={18} />
             <Text style={styles.thanksText}>Thanks for your review. It helps {chefName} grow.</Text>
           </View>
         ) : null}
 
-        {isActive(order.status) && addressShared && order.pickupPhotoUri ? (
-          <PickupSpot photoUri={order.pickupPhotoUri} address={order.pickupAddress} instructions={order.pickupInstructions} />
-        ) : null}
-
         <KitchenUpdates updates={orderUpdates(order)} chefName={chefName} chefPhotoUri={restaurant?.chefPhotoUri} />
 
-        <View ref={receipt} collapsable={false} style={styles.receipt}>
-          <Ticket
-            heading={`No. ${orderNumber(order.id)} · ${formatOrderTime(order.createdAt)}`}
-            items={order.lines.map((l) => ({ label: `${l.quantity} × ${l.name}`, cents: l.priceCents * l.quantity }))}
-            charges={[
-              { label: 'Subtotal', cents: order.subtotalCents },
-              ...(order.discountCents ? [{ label: `Code ${order.discountCode ?? ''}`.trim(), cents: -order.discountCents }] : []),
-              { label: 'Movement fee', cents: order.movementFeeCents },
-              ...(order.deliveryFeeCents ? [{ label: 'Delivery', cents: order.deliveryFeeCents }] : []),
-              ...(order.tipCents ? [{ label: `Tip for ${chefName}`, cents: order.tipCents }] : []),
-            ]}
-            totalCents={order.totalCents}
-            footer={
-              <View style={{ gap: spacing.sm }}>
-                <View style={[styles.row, { justifyContent: 'flex-start', gap: spacing.sm }]}>
-                  <Icon name="map-marker-outline" size={16} color={colors.textMuted} />
-                  <Body muted style={{ flex: 1, fontSize: 13 }}>
-                    {isAddressShared(order.status) && order.pickupAddress
-                      ? `Pick up at ${order.pickupAddress}`
-                      : declined
-                        ? 'No pickup needed.'
-                        : `Pickup in ${restaurant?.neighborhood || 'the neighborhood'}. The exact address appears here once ${chefName} accepts.`}
-                  </Body>
+        {active ? (
+          <Paper
+            sections={[
+              <View key="number" style={styles.stub}>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={styles.stubLabel}>Say this at pickup</Text>
+                  <Text style={styles.number} accessibilityLabel={`Order number ${orderNumber(order.id)}`}>
+                    {orderNumber(order.id)}
+                  </Text>
                 </View>
-                {isAddressShared(order.status) && order.pickupInstructions ? (
-                  <View style={[styles.row, { justifyContent: 'flex-start', gap: spacing.sm }]}>
-                    <Icon name="home-heart" size={16} color={colors.textMuted} />
-                    <Body style={{ flex: 1, fontSize: 13 }}>{order.pickupInstructions}</Body>
-                  </View>
-                ) : null}
-                {isActive(order.status) ? (
-                  <Body muted style={{ fontSize: 12, lineHeight: 17 }}>
-                    {order.pickupBy
-                      ? `Pick up by ${formatClock(order.pickupBy)}.`
-                      : `Pick up within ${PICKUP_WITHIN_HOURS} hours of your order being ready.`}{' '}
-                    Food that isn’t picked up is still paid to {chefName}, since it was made for you.
-                  </Body>
-                ) : null}
-              </View>
-            }
+                {order.scheduledFor ? <DateBlock date={order.scheduledFor} now={now} tone="ink" size="lg" /> : null}
+              </View>,
+              <View key="place" style={{ gap: 6 }}>
+                <Text style={styles.address}>
+                  {addressShared
+                    ? order.pickupAddress
+                    : `Pickup in ${restaurant?.neighborhood || 'the neighborhood'}`}
+                </Text>
+                <Text style={styles.stubBody}>
+                  {addressShared
+                    ? order.pickupInstructions || `${chefName} will meet you there.`
+                    : `The exact address appears here once ${chefName} accepts.`}
+                </Text>
+                <Text style={styles.stubFine}>
+                  {order.pickupBy
+                    ? `Pick up by ${formatClock(order.pickupBy)}.`
+                    : `Pick up within ${PICKUP_WITHIN_HOURS} hours of your order being ready.`}{' '}
+                  Food that isn’t picked up is still paid to {chefName}, since it was made for you.
+                </Text>
+              </View>,
+            ]}
           />
-        </View>
+        ) : null}
 
-        {mine && !declined ? (
+        {active && addressShared && order.pickupPhotoUri ? (
+          <PickupSpot photoUri={order.pickupPhotoUri} address={order.pickupAddress} />
+        ) : null}
+
+        {mine && active ? (
           <View style={styles.actions}>
-            {isActive(order.status) && addressShared ? (
+            {addressShared ? (
               <OrderAction
                 icon="navigation"
                 label="Directions"
                 onPress={() => void Linking.openURL(directionsUrl(order.pickupAddress, Platform.OS))}
               />
             ) : null}
-            {isActive(order.status) ? (
+            {chat === 'open' || hasMessages ? (
               <OrderAction
-                icon="calendar-plus"
-                label="Add to calendar"
-                onPress={() => void addPickupToCalendar(pickupEvent(order, restaurant?.neighborhood))}
+                icon="message-text-outline"
+                label="Message"
+                hint={chat === 'open' ? `Message ${chefName}` : 'View messages'}
+                badge={unread}
+                onPress={openChat}
               />
             ) : null}
-            <OrderAction icon="image-down" label="Save receipt" busy={savingReceipt} onPress={saveReceipt} />
+            <OrderAction
+              icon="calendar-plus"
+              label="Calendar"
+              hint="Add pickup to your calendar"
+              onPress={() => void addPickupToCalendar(pickupEvent(order, restaurant?.neighborhood))}
+            />
+            <OrderAction icon="image-down" label="Receipt" hint="Save receipt" busy={savingReceipt} onPress={saveReceipt} />
           </View>
         ) : null}
 
-        {mine && (chat === 'open' || hasMessages) ? (
-          <MessageButton
-            orderId={order.id}
-            label={chat === 'open' ? `Message ${chefName}` : 'View messages'}
-            onPress={openChat}
+        <View ref={receipt} collapsable={false}>
+          <Ticket
+            heading={`No. ${orderNumber(order.id)} · ${formatOrderTime(order.createdAt)}`}
+            items={order.lines.map((l) => ({ label: `${l.quantity} × ${l.name}`, cents: l.priceCents * l.quantity }))}
+            charges={[
+              { label: 'Food', cents: order.subtotalCents },
+              ...(order.discountCents ? [{ label: `Code ${order.discountCode ?? ''}`.trim(), cents: -order.discountCents }] : []),
+              { label: 'Movement fee', cents: order.movementFeeCents },
+              ...(order.deliveryFeeCents ? [{ label: 'Delivery', cents: order.deliveryFeeCents }] : []),
+              ...(order.tipCents ? [{ label: `Tip for ${chefName}`, cents: order.tipCents }] : []),
+            ]}
+            totalCents={order.totalCents}
           />
-        ) : null}
-
-        {canCustomerCancel(order.status) && order.customerId === state.user?.id ? (
-          <GoldButton
-            title="Cancel order"
-            variant="ghost"
-            onPress={() =>
-              confirmAction(
-                'Cancel this order?',
-                `${chefName} hasn’t started on it yet, so you won’t be charged.`,
-                'Cancel order',
-                () => dispatch({ type: 'cancelOrder', orderId: order.id, customerId: order.customerId }),
-                'Keep it',
-              )
-            }
-          />
-        ) : null}
-
-        {restaurant ? (
-          <GoldButton
-            title={`Visit ${order.restaurantName}`}
-            variant="outline"
-            onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id } })}
-          />
-        ) : null}
+        </View>
 
         {mine && order.issue ? (
-          <View style={styles.issue}>
-            <Icon name="lifebuoy" size={18} color={colors.gold} />
-            <Body style={{ flex: 1, fontSize: 14 }}>
+          <View style={styles.callout}>
+            <Icon name="lifebuoy" size={20} color={colors.gold} />
+            <Text style={styles.calloutText}>
               We have your message{helpLabel ? ` about “${helpLabel.toLowerCase()}”` : ''}, sent{' '}
               {formatOrderTime(order.issue.at)}. Manna’s team replies within 24 hours.
-            </Body>
+            </Text>
           </View>
-        ) : mine ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setHelping(true)}
-            hitSlop={8}
-            style={({ pressed }) => [styles.helpRow, pressed && { opacity: 0.7 }]}>
-            <Icon name="lifebuoy" size={18} color={colors.textMuted} />
-            <Text style={styles.helpText}>Need help with this order?</Text>
-          </Pressable>
         ) : null}
-      </ScrollView>
+
+        <View style={{ gap: 10 }}>
+          {mine && order.status === 'completed' ? (
+            <GoldButton title="Save receipt" icon="image-down" variant="outline" loading={savingReceipt} onPress={() => void saveReceipt()} />
+          ) : null}
+          {mine && !active && (chat === 'open' || hasMessages) ? (
+            <GoldButton
+              title={chat === 'open' ? `Message ${chefName}` : 'View messages'}
+              icon="message-text-outline"
+              variant="outline"
+              onPress={openChat}
+            />
+          ) : null}
+          {restaurant && !active ? (
+            <GoldButton
+              title={`Visit ${order.restaurantName}`}
+              variant="outline"
+              onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id } })}
+            />
+          ) : null}
+          {mine && !order.issue ? (
+            <GoldButton title="Need help with this order?" variant="ghost" onPress={() => setHelping(true)} />
+          ) : null}
+          {canCustomerCancel(order.status) && mine ? (
+            <GoldButton
+              title="Cancel order"
+              variant="ghost"
+              onPress={() =>
+                confirmAction(
+                  'Cancel this order?',
+                  `${chefName} hasn’t started on it yet, so you won’t be charged.`,
+                  'Cancel order',
+                  () => dispatch({ type: 'cancelOrder', orderId: order.id, customerId: order.customerId }),
+                  'Keep it',
+                )
+              }
+            />
+          ) : null}
+        </View>
+      </Page>
 
       <OrderHelpSheet
         visible={helping}
@@ -395,31 +385,80 @@ export default function OrderTracking() {
       />
 
       {celebrating ? <OrderCelebration chefName={chefName} onDone={endCelebration} /> : null}
-    </Screen>
+    </View>
   );
 }
 
-/** One of the small square buttons under the receipt (directions, calendar, save). */
+/** Five thick segments, the current one breathing, with when each step happened underneath. */
+function Steps({ order }: { order: Order }) {
+  const current = ORDER_PROGRESS.indexOf(order.status);
+  const active = isActive(order.status);
+  const reached = ORDER_PROGRESS.slice(0, current + 1)
+    .map((status) => ({ status, at: order.statusHistory.find((h) => h.status === status)?.at }))
+    .filter((h): h is { status: OrderStatus; at: string } => !!h.at);
+  return (
+    <View style={{ gap: 14 }}>
+      <View
+        style={styles.segments}
+        accessible
+        accessibilityLabel={`Step ${current + 1} of ${ORDER_PROGRESS.length}: ${ORDER_STATUS_LABEL[order.status]}`}>
+        {ORDER_PROGRESS.map((status, i) =>
+          i === current && active ? (
+            <Breathe key={status} style={[styles.segment, styles.segmentOn]} />
+          ) : (
+            <View key={status} style={[styles.segment, i <= current && styles.segmentOn]} />
+          ),
+        )}
+      </View>
+      <View style={styles.log}>
+        {reached.map((h) => (
+          <Text key={h.status} style={styles.logItem}>
+            <Text style={styles.logTime}>{formatClock(h.at)}</Text>
+            {'  '}
+            {STEP_LABEL[h.status]}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const STEP_LABEL: Record<OrderStatus, string> = { ...ORDER_STATUS_LABEL, placed: 'Order sent', preparing: 'Cooking started' };
+
+/** Round glass buttons under the pickup ticket: directions, message, calendar, receipt. */
 function OrderAction({
   icon,
   label,
+  hint,
   onPress,
   busy,
+  badge,
 }: {
   icon: IconName;
   label: string;
+  /** What the button does, in full, for screen readers. */
+  hint?: string;
   onPress: () => void;
   busy?: boolean;
+  badge?: number;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={badge ? `${hint ?? label}, ${badge} new` : (hint ?? label)}
       accessibilityState={{ busy: !!busy }}
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, (pressed || busy) && { backgroundColor: colors.surfaceRaised }]}>
-      <Icon name={icon} size={18} color={colors.gold} />
-      <Text style={styles.actionText} numberOfLines={1}>
+      style={({ pressed }) => [styles.action, (pressed || busy) && { opacity: 0.6 }]}>
+      <Glass style={styles.actionCircle} round={29}>
+        <Icon name={icon} size={23} color={colors.ivory} />
+      </Glass>
+      {badge ? (
+        <View style={styles.actionBadge}>
+          <Text style={styles.actionBadgeText}>{badge > 9 ? '9+' : badge}</Text>
+        </View>
+      ) : null}
+      <Text style={styles.actionText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {label}
       </Text>
     </Pressable>
@@ -427,72 +466,45 @@ function OrderAction({
 }
 
 const styles = StyleSheet.create({
-  stamp: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.goldTint,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-  },
-  stampEyebrow: { fontFamily: fonts.semibold, fontSize: 12, color: colors.gold },
-  stampText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ivory },
-  receipt: { backgroundColor: colors.bg },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  action: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-  },
-  actionText: { fontFamily: fonts.medium, fontSize: 12, color: colors.text },
-  helpRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'center', paddingVertical: spacing.sm },
-  helpText: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
-  issue: { flexDirection: 'row', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.goldTint },
-  ticketNo: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.4, color: colors.textMuted },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
-  header: { gap: spacing.sm, marginTop: spacing.sm },
-  eta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  etaText: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
-  step: { flexDirection: 'row', gap: spacing.md, minHeight: 48 },
-  rail: { alignItems: 'center', width: 22 },
-  dotNow: {
-    width: 22,
-    height: 22,
+  kitchenRow: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' },
+  kitchen: { fontFamily: fonts.semibold, fontSize: 16, color: 'rgba(247,244,238,0.8)', flexShrink: 1 },
+  eta: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 25, letterSpacing: -0.4, color: colors.goldBright, fontVariant: ['tabular-nums'] },
+  segments: { flexDirection: 'row', gap: 5 },
+  segment: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(247,244,238,0.18)' },
+  segmentOn: { backgroundColor: colors.goldBright },
+  log: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 5 },
+  logItem: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
+  logTime: { fontFamily: fonts.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
+  declined: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: colors.text, marginTop: -8 },
+  callout: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.veil },
+  calloutText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ivory },
+  stampEyebrow: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
+  rateCard: { alignItems: 'center', gap: 14, paddingVertical: 24, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: colors.veil },
+  rateTitle: { fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.6, color: colors.ivory, textAlign: 'center' },
+  rateStars: { flexDirection: 'row', gap: 8 },
+  thanks: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thanksText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  stub: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  stubLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.inkGold },
+  number: { fontFamily: fonts.display, fontSize: 60, lineHeight: 64, letterSpacing: -2.4, color: colors.ink, fontVariant: ['tabular-nums'] },
+  address: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.5, color: colors.ink },
+  stubBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink },
+  stubFine: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  actions: { flexDirection: 'row', justifyContent: 'space-evenly' },
+  action: { alignItems: 'center', gap: 8, minWidth: 72 },
+  actionCircle: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  actionText: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
+  actionBadge: {
+    position: 'absolute',
+    top: -2,
+    right: 6,
+    minWidth: 21,
+    height: 21,
     borderRadius: 11,
-    backgroundColor: colors.goldTint,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
+    paddingHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.gold,
   },
-  dotCore: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold },
-  line: { flex: 1, width: 1, backgroundColor: colors.borderStrong, marginVertical: 2 },
-  stepText: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', paddingTop: 1 },
-  stepLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },
-  stepTime: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  rateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    backgroundColor: colors.goldTint,
-  },
-  rateTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.ivory },
-  thanks: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  thanksText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  line1: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
-  fee: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  totalLabel: { fontFamily: fonts.display, fontSize: 18, color: colors.ivory },
-  totalValue: { fontFamily: fonts.semibold, fontSize: 16, color: colors.gold, fontVariant: ['tabular-nums'] },
+  actionBadgeText: { fontFamily: fonts.bold, fontSize: 12, color: colors.onGold },
 });

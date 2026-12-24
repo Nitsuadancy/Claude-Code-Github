@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatMonthDay } from '@/lib/orders';
@@ -5,7 +6,6 @@ import { formatCents } from '@/lib/money';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { MenuItem, Order, Restaurant } from '@/types';
 
-import { VerifiedSeal } from './chef';
 import { PressableScale } from './motion';
 import { RestaurantCover } from './restaurant-card';
 import { Icon } from './icon';
@@ -27,6 +27,8 @@ export function OrderAgainCard({
   wide?: boolean;
 }) {
   const summary = order.lines.map((l) => `${l.quantity} × ${l.name}`).join(', ');
+  // Show the dish they had, when the kitchen still has a photo of it.
+  const had = order.lines.map((l) => restaurant.menu.find((m) => m.id === l.itemId || m.name === l.name)?.photoUri).find(Boolean);
   // Opening the kitchen and reordering are sibling buttons, never nested.
   return (
     <View style={[styles.again, wide && { width: '100%' }]}>
@@ -37,12 +39,16 @@ export function OrderAgainCard({
           accessibilityLabel={`${restaurant.name}. Last time: ${summary}`}
           onPress={onOpen}
           style={styles.againMain}>
-          <RestaurantCover restaurant={restaurant} style={styles.againCover} monogramSize={34} size="thumb" />
-          <View style={{ flex: 1, gap: 3 }}>
+          {had ? (
+            <Photo uri={had} size="thumb" style={styles.againCover} />
+          ) : (
+            <RestaurantCover restaurant={restaurant} style={styles.againCover} monogramSize={34} size="thumb" />
+          )}
+          <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.againName} numberOfLines={1}>
               {restaurant.name}
             </Text>
-            <Text style={styles.againSummary} numberOfLines={2}>
+            <Text style={styles.againSummary} numberOfLines={1}>
               {summary}
             </Text>
             <Text style={styles.againDate}>{formatMonthDay(order.createdAt)}</Text>
@@ -54,14 +60,41 @@ export function OrderAgainCard({
         accessibilityLabel={`Reorder from ${restaurant.name}`}
         onPress={onReorder}
         hitSlop={6}
-        style={({ pressed }) => [styles.reorder, pressed && { opacity: 0.6 }]}>
-        <Text style={styles.reorderText}>Reorder</Text>
+        style={({ pressed }) => [styles.reorder, pressed && { opacity: 0.7 }]}>
+        <Icon name="replay" size={14} color={colors.ink} />
+        <Text style={styles.reorderText} maxFontSizeMultiplier={1.2}>
+          Reorder
+        </Text>
       </Pressable>
     </View>
   );
 }
 
-/** A tall pick for the "For you" row, with the reason it was picked. */
+/** A tall photo with the kitchen's name across it, and one line under the name. */
+function PosterCard({ restaurant, line, onPress }: { restaurant: Restaurant; line: string; onPress: () => void }) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${restaurant.name}. ${line}`}
+      onPress={onPress}
+      style={styles.poster}>
+      <RestaurantCover restaurant={restaurant} style={StyleSheet.absoluteFill} monogramSize={48} />
+      <LinearGradient colors={SHADE} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+      <View style={styles.posterText}>
+        <View style={styles.row}>
+          <Text style={styles.posterName} numberOfLines={2}>
+            {restaurant.name}
+          </Text>
+        </View>
+        <Text style={styles.posterLine} numberOfLines={2}>
+          {line}
+        </Text>
+      </View>
+    </PressableScale>
+  );
+}
+
+/** A pick for the "For you" row, with the reason it was picked. */
 export function ForYouCard({
   restaurant,
   reason,
@@ -71,39 +104,30 @@ export function ForYouCard({
   reason: string;
   onPress: () => void;
 }) {
+  return <PosterCard restaurant={restaurant} line={reason} onPress={onPress} />;
+}
+
+/** Kitchen tile for the favorites and founding rows. */
+export function MiniKitchenCard({ restaurant, onPress }: { restaurant: Restaurant; onPress: () => void }) {
+  return <PosterCard restaurant={restaurant} line={restaurant.chefName} onPress={onPress} />;
+}
+
+/** One dish you can order today: its photo, name and price. Opens Taste on that dish. */
+export function DishTile({ item, restaurant, onPress }: { item: MenuItem; restaurant: Restaurant; onPress: () => void }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${restaurant.name}. ${reason}`}
+      accessibilityLabel={`${item.name} from ${restaurant.name}, ${formatCents(item.priceCents)}`}
       onPress={onPress}
-      style={styles.pick}>
-      <RestaurantCover restaurant={restaurant} style={styles.pickCover} monogramSize={48} />
-      <View style={{ gap: 3 }}>
-        <Text style={styles.pickName} numberOfLines={1}>
-          {restaurant.name}
+      style={styles.tile}>
+      {item.photoUri ? <Photo uri={item.photoUri} size="card" style={StyleSheet.absoluteFill} /> : null}
+      <LinearGradient colors={SHADE} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
+      <View style={styles.tileText}>
+        <Text style={styles.tileName} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+          {item.name}
         </Text>
-        <Text style={styles.pickReason} numberOfLines={1}>
-          {reason}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
-
-/** Compact kitchen tile for the favorites row. */
-export function MiniKitchenCard({ restaurant, onPress }: { restaurant: Restaurant; onPress: () => void }) {
-  return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={restaurant.name} onPress={onPress} style={styles.mini}>
-      <RestaurantCover restaurant={restaurant} style={styles.miniCover} monogramSize={40} />
-      <View style={styles.miniInfo}>
-        <View style={styles.row}>
-          <Text style={styles.miniName} numberOfLines={1}>
-            {restaurant.name}
-          </Text>
-          {restaurant.verified ? <VerifiedSeal size={13} /> : null}
-        </View>
-        <Text style={styles.miniCuisine} numberOfLines={1}>
-          {restaurant.cuisine}
+        <Text style={styles.tilePrice} maxFontSizeMultiplier={1.2}>
+          {formatCents(item.priceCents)}
         </Text>
       </View>
     </PressableScale>
@@ -146,107 +170,57 @@ export function DishResult({
   );
 }
 
+const SHADE = ['rgba(10,9,8,0)', 'rgba(10,9,8,0.86)'] as const;
+
 const styles = StyleSheet.create({
-  pick: { width: 172, gap: spacing.sm + 2 },
-  pickCover: { width: 172, height: 216, borderRadius: radius.md, overflow: 'hidden' },
-  pickName: { fontFamily: fonts.display, fontSize: 16, letterSpacing: -0.3, color: colors.ivory },
-  pickReason: { fontFamily: fonts.medium, fontSize: 12, color: colors.gold },
+  poster: { width: 168, height: 216, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface },
+  posterText: { position: 'absolute', left: 14, right: 14, bottom: 13, gap: 3 },
+  posterName: { fontFamily: fonts.display, fontSize: 18, lineHeight: 20, letterSpacing: -0.5, color: colors.ivory, flexShrink: 1 },
+  posterLine: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: 'rgba(247,244,238,0.74)' },
+  tile: { width: 148, height: 192, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface },
+  tileText: { position: 'absolute', left: 13, right: 13, bottom: 12, gap: 3 },
+  tileName: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: colors.ivory },
+  tilePrice: { fontFamily: fonts.semibold, fontSize: 13, color: colors.goldBright, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   again: {
-    width: 290,
+    width: 322,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.sm + 2,
+    gap: 10,
+    padding: 10,
+    paddingRight: 14,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   againMainWrap: { flex: 1, minWidth: 0 },
-  againMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  againCover: { width: 64, height: 64, borderRadius: radius.md, overflow: 'hidden' },
-  againName: { fontFamily: fonts.display, fontSize: 17, color: colors.ivory },
-  againSummary: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, lineHeight: 16 },
-  againDate: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
-  reorder: { paddingVertical: spacing.sm, paddingHorizontal: spacing.sm },
-  reorderText: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.gold },
-  mini: { width: 150, gap: spacing.sm },
-  miniCover: { width: '100%', height: 110, borderRadius: radius.md, overflow: 'hidden' },
-  miniInfo: { gap: 2 },
-  miniName: { fontFamily: fonts.display, fontSize: 16, color: colors.ivory, flexShrink: 1 },
-  miniCuisine: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  againMain: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  againCover: { width: 68, height: 68, borderRadius: 17, overflow: 'hidden' },
+  againName: { fontFamily: fonts.display, fontSize: 16, letterSpacing: -0.3, color: colors.ivory },
+  againSummary: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  againDate: { fontFamily: fonts.medium, fontSize: 12, color: colors.textFaint },
+  reorder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 38,
+    paddingHorizontal: 13,
+    borderRadius: 19,
+    backgroundColor: colors.ivory,
+  },
+  reorderText: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: -0.1, color: colors.ink },
   dish: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.sm + 2,
+    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  dishThumb: { width: 48, height: 48, borderRadius: radius.md },
-  dishIcon: {
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dishName: { fontFamily: fonts.display, fontSize: 17, color: colors.ivory },
-  dishKitchen: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  dishPrice: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
-  taste: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingRight: spacing.md,
-    paddingLeft: spacing.md + 4,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-  },
-  tasteStack: { width: 44 + 26 * 2, height: 58 },
-  tasteThumb: {
-    position: 'absolute',
-    top: 2,
-    width: 44,
-    height: 54,
-    borderRadius: radius.sm,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
-  tasteTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ivory },
-  tasteBody: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  dishThumb: { width: 60, height: 60, borderRadius: 15 },
+  dishIcon: { backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  dishName: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.3, color: colors.ivory },
+  dishKitchen: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  dishPrice: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text, fontVariant: ['tabular-nums'] },
 });
-
-/**
- * The way into Taste from home: a few of today's dishes fanned out, and how
- * many are ready to order.
- */
-export function TasteEntry({ photos, count, onPress }: { photos: string[]; count: number; onPress: () => void }) {
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`Swipe through ${count} dishes you can order`}
-      onPress={onPress}
-      style={styles.taste}>
-      <View style={styles.tasteStack}>
-        {photos.slice(0, 3).map((uri, i) => (
-          <Photo
-            key={uri + i}
-            uri={uri}
-            size="thumb"
-            style={[styles.tasteThumb, { left: i * 26, zIndex: 3 - i, transform: [{ rotate: `${(i - 1) * 6}deg` }] }]}
-          />
-        ))}
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.tasteTitle}>Swipe through today’s food</Text>
-        <Text style={styles.tasteBody}>
-          {count} {count === 1 ? 'dish' : 'dishes'} you can order, one at a time
-        </Text>
-      </View>
-      <Icon name="chevron-right" size={20} color={colors.gold} />
-    </PressableScale>
-  );
-}

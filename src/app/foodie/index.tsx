@@ -1,22 +1,23 @@
 import { router, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { CoachMarks } from '@/components/coach-marks';
 import { CollectionCard } from '@/components/collection-card';
-import { DishResult, ForYouCard, MiniKitchenCard, OrderAgainCard, TasteEntry } from '@/components/home-rows';
-import { FadeIn } from '@/components/motion';
+import { DishResult, DishTile, ForYouCard, MiniKitchenCard, OrderAgainCard } from '@/components/home-rows';
+import { FadeIn, PressableScale } from '@/components/motion';
 import { OptionSheet } from '@/components/option-sheet';
-import { HeroCarousel } from '@/components/hero-carousel';
+import { deckSize, HeroDeck, HeroGlow } from '@/components/hero-carousel';
+import { Glass } from '@/components/material';
 import { NoKitchensNearby } from '@/components/no-kitchens-nearby';
 import { nearbyKitchens, userPlace } from '@/lib/location';
 import { DropCard } from '@/components/drop-card';
 import { openDrops } from '@/lib/drops';
 import { featuredKitchens, hasPro } from '@/lib/pro';
-import { isOpenNow, RestaurantCard } from '@/components/restaurant-card';
+import { isOpenNow, RestaurantCard, sidePhotos } from '@/components/restaurant-card';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
-import { Chip, Eyebrow, Heading, Screen, SectionHeader, webNoOutline, Wordmark } from '@/components/ui';
+import { Chip, Eyebrow, Heading, IconCircleButton, Screen, SectionHeader, webNoOutline, Wordmark } from '@/components/ui';
 import { CraftIcon } from '@/components/craft-icon';
 import { CATEGORIES } from '@/data/categories';
 import { DEFAULT_NEIGHBORHOOD } from '@/data/neighborhoods';
@@ -32,7 +33,7 @@ import { buildReorder, recentKitchenOrders, searchDishes } from '@/lib/insights'
 import { tasteFeed } from '@/lib/taste';
 import { useAllRestaurants, useDietProfile, useStore, useFollowedAlerts, useVisibleMessages, useViewer } from '@/state/store';
 import { useAccountGate } from '@/lib/use-account-gate';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, gutter, radius, spacing } from '@/theme';
 import type { Order, Restaurant } from '@/types';
 import { Icon } from '@/components/icon';
 import { EmptyState } from '@/components/empty-state';
@@ -84,7 +85,8 @@ export default function FoodieHome() {
     return everywhere.filter((r) => near.has(r.id));
   }, [everywhere, here]);
   const noneNearby = !restaurants.some((r) => r.status === 'live');
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
+  const [heroX] = useState(() => new Animated.Value(0));
   const insets = useSafeAreaInsets();
   const [filters, setFilters] = useState<BrowseFilters>(DEFAULT_FILTERS);
   const [sheet, setSheet] = useState<'sort' | 'cuisines' | null>(null);
@@ -169,6 +171,18 @@ export default function FoodieHome() {
       })).filter((c) => c.count > 0),
     [restaurants],
   );
+  // Each collection shows a dish from one of its own kitchens, and no photo appears twice in the row.
+  const collectionPhotos = useMemo(() => {
+    const used = new Set<string>();
+    const photos: Record<string, string | undefined> = {};
+    for (const { collection } of collections) {
+      const options = collectionKitchens(collection, restaurants).flatMap((r) => [...sidePhotos(r), ...r.coverUris]);
+      const pick = options.find((uri) => !used.has(uri)) ?? options[0];
+      if (pick) used.add(pick);
+      photos[collection.id] = pick;
+    }
+    return photos;
+  }, [collections, restaurants]);
   const dishMatches = useMemo(() => searchDishes(restaurants, filters.query), [restaurants, filters.query]);
   // Recomputed each render with the current time, like the rest of home; it's a short list.
   const tasteDishes = tasteFeed(restaurants, now);
@@ -208,35 +222,40 @@ export default function FoodieHome() {
   };
 
   const masthead = (
-    <View style={[styles.topRow, { paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg }]}>
-      <Wordmark width={92} />
+    <View style={[styles.topRow, { paddingTop: insets.top + spacing.sm }]}>
+      <Wordmark width={98} />
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Your area: ${neighborhood}. Change`}
           onPress={() => router.push('/location')}
-          style={styles.place}>
-          <Text style={styles.placeText} numberOfLines={1}>
-            {neighborhood}
-          </Text>
-          <Icon name="chevron-down" size={14} color={colors.ivory} />
+          style={({ pressed }) => pressed && { opacity: 0.7 }}>
+          <Glass style={styles.place}>
+            <Icon name="map-marker-outline" size={14} color={colors.gold} />
+            <Text style={styles.placeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              {neighborhood}
+            </Text>
+            <Icon name="chevron-down" size={14} color={colors.textMuted} />
+          </Glass>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={unseen ? `Activity, ${unseen} new` : 'Activity'}
-          hitSlop={10}
+        <IconCircleButton
+          icon="bell-outline"
+          size={40}
+          label={unseen ? `Activity, ${unseen} new` : 'Activity'}
+          dot={unseen > 0}
           onPress={() => router.push('/activity')}
-          style={styles.bell}>
-          <Icon name="bell-outline" size={20} color={colors.ivory} />
-          {unseen > 0 ? <View style={styles.bellDot} /> : null}
-        </Pressable>
+        />
       </View>
     </View>
   );
+  // Tall enough to feel like a poster, short enough that the whole card clears the tab bar on the first screen.
+  const deckHeight = Math.round(Math.max(320, Math.min(deckSize(width).card * 1.2, screenHeight - insets.top - 400)));
+  const row = { gap: 12, paddingHorizontal: gutter };
+  const bleed = { marginHorizontal: -gutter };
 
   const header = noneNearby ? (
     <View style={{ gap: spacing.lg }}>
-      <View style={{ marginHorizontal: -spacing.lg }}>{masthead}</View>
+      {masthead}
       <NoKitchensNearby
         area={here.label}
         zip={user?.zip}
@@ -255,32 +274,25 @@ export default function FoodieHome() {
       />
     </View>
   ) : (
-    <View style={{ gap: spacing.xl }}>
+    <View style={{ gap: 36 }}>
       <View style={{ gap: spacing.lg }}>
-        {heroKitchens.length ? (
-          <View style={{ marginHorizontal: -spacing.lg }}>
-            <HeroCarousel
-              restaurants={heroKitchens}
-              width={width}
-              height={Math.round(Math.min(width * 1.32, 620))}
-              label={(r) =>
-                hasPro(r, now) ? `Featured · ${orderingLine(r, now)}` : orderingLine(r, now, { long: true })
-              }
-              onOpen={open}
-              overlay={masthead}
-            />
-          </View>
-        ) : (
-          <View style={{ marginHorizontal: -spacing.lg }}>{masthead}</View>
-        )}
+        <View style={[styles.glow, bleed]}>
+          <HeroGlow
+            restaurants={heroKitchens}
+            scrollX={heroX}
+            step={deckSize(width).step}
+            height={insets.top + deckHeight + 380}
+          />
+        </View>
+        {masthead}
 
-        <View style={{ gap: 6 }}>
-          <Heading size={30}>{headline(now, neighborhood)}</Heading>
+        <View style={{ gap: 8 }}>
           <Text style={styles.dateline}>{dateline(now)}</Text>
+          <Heading size={36}>{headline(now, neighborhood)}</Heading>
         </View>
 
-        <View style={styles.search}>
-          <Icon name="magnify" size={20} color={colors.textMuted} />
+        <Glass style={styles.search} intensity={44}>
+          <Icon name="magnify" size={20} color={colors.text} />
           <TextInput
             value={filters.query}
             onChangeText={(query) => update({ query })}
@@ -289,7 +301,7 @@ export default function FoodieHome() {
             onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
             onSubmitEditing={() => dispatch({ type: 'rememberSearch', query: filters.query })}
             placeholder="Search dishes, kitchens or chefs"
-            placeholderTextColor={colors.textFaint}
+            placeholderTextColor="rgba(247,244,238,0.6)"
             selectionColor={colors.gold}
             keyboardAppearance="dark"
             style={styles.searchInput}
@@ -300,10 +312,22 @@ export default function FoodieHome() {
             <Pressable accessibilityLabel="Clear search" onPress={() => update({ query: '' })} hitSlop={8}>
               <Icon name="close-circle" size={18} color={colors.textMuted} />
             </Pressable>
-          ) : (
-            <Icon name="tune-variant" size={20} color={colors.textMuted} />
-          )}
-        </View>
+          ) : null}
+        </Glass>
+
+        {heroKitchens.length && !searching && !searchFocused ? (
+          <View style={bleed}>
+            <HeroDeck
+              restaurants={heroKitchens}
+              scrollX={heroX}
+              width={width}
+              height={deckHeight}
+              label={(r) => (hasPro(r, now) ? `Featured · ${orderingLine(r, now)}` : orderingLine(r, now))}
+              isOpen={(r) => isOpenNow(r, now)}
+              onOpen={open}
+            />
+          </View>
+        ) : null}
       </View>
 
       {!searching && !searchFocused && !hasDietProfile(diet) && !state.dietNudgeDismissed ? (
@@ -353,42 +377,49 @@ export default function FoodieHome() {
       ) : null}
 
       {!searching ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{
-            gap: spacing.lg,
-            paddingHorizontal: spacing.lg,
-          }}
-          style={{ marginHorizontal: -spacing.lg, marginTop: -spacing.sm }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[row, { gap: 10 }]} style={bleed}>
           {CATEGORIES.map((c) => {
             const selected = filters.category === c.id;
             return (
-              <Pressable
+              <PressableScale
                 key={c.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 accessibilityLabel={c.label}
+                scaleTo={0.94}
                 onPress={() => update({ category: selected ? null : c.id })}
-                style={styles.category}>
-                <CraftIcon name={c.icon} size={30} color={selected ? colors.gold : colors.text} />
-                <Text style={[styles.categoryLabel, selected && { color: colors.gold }]} numberOfLines={1}>
+                style={[styles.category, selected && styles.categoryOn]}>
+                <CraftIcon name={c.icon} size={30} color={selected ? colors.ink : colors.gold} />
+                <Text
+                  style={[styles.categoryLabel, selected && { color: colors.ink }]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.15}>
                   {c.label}
                 </Text>
-                <View style={[styles.categoryRule, selected && { backgroundColor: colors.gold }]} />
-              </Pressable>
+              </PressableScale>
             );
           })}
         </ScrollView>
       ) : null}
 
       {!searching && tasteDishes.length ? (
-        <FadeIn delay={60}>
-          <TasteEntry
-            photos={tasteDishes.map((d) => d.item.photoUri!)}
-            count={tasteDishes.length}
-            onPress={() => router.push('/taste')}
+        <FadeIn delay={60} style={{ gap: spacing.md }}>
+          <SectionHeader
+            title="Fresh today"
+            eyebrow={`${tasteDishes.length} ${tasteDishes.length === 1 ? 'dish' : 'dishes'} you can order right now`}
+            more="Swipe through"
+            onMore={() => router.push('/taste')}
           />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={row} style={bleed}>
+            {tasteDishes.slice(0, 10).map(({ restaurant, item }) => (
+              <DishTile
+                key={`${restaurant.id}:${item.id}`}
+                item={item}
+                restaurant={restaurant}
+                onPress={() => router.push({ pathname: '/taste', params: { dish: `${restaurant.id}:${item.id}` } })}
+              />
+            ))}
+          </ScrollView>
         </FadeIn>
       ) : null}
 
@@ -435,11 +466,8 @@ export default function FoodieHome() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                gap: spacing.md,
-                paddingHorizontal: spacing.lg,
-              }}
-              style={{ marginHorizontal: -spacing.lg }}>
+              contentContainerStyle={row}
+              style={bleed}>
               {againCards.map(({ order: o, kitchen }) => (
                 <OrderAgainCard
                   key={o.id}
@@ -460,11 +488,8 @@ export default function FoodieHome() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              gap: spacing.md,
-              paddingHorizontal: spacing.lg,
-            }}
-            style={{ marginHorizontal: -spacing.lg }}>
+            contentContainerStyle={row}
+              style={bleed}>
             {forYou.map(({ restaurant, reason }) => (
               <ForYouCard
                 key={restaurant.id}
@@ -483,16 +508,14 @@ export default function FoodieHome() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              gap: spacing.md,
-              paddingHorizontal: spacing.lg,
-            }}
-            style={{ marginHorizontal: -spacing.lg }}>
+            contentContainerStyle={row}
+              style={bleed}>
             {collections.map(({ collection, count }) => (
               <CollectionCard
                 key={collection.id}
                 collection={collection}
                 count={count}
+                photoUri={collectionPhotos[collection.id]}
                 onPress={() =>
                   router.push({
                     pathname: '/collection/[id]',
@@ -511,11 +534,8 @@ export default function FoodieHome() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              gap: spacing.md,
-              paddingHorizontal: spacing.lg,
-            }}
-            style={{ marginHorizontal: -spacing.lg }}>
+            contentContainerStyle={row}
+              style={bleed}>
             {founders.map((r) => (
               <MiniKitchenCard key={r.id} restaurant={r} onPress={() => open(r)} />
             ))}
@@ -529,11 +549,8 @@ export default function FoodieHome() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              gap: spacing.md,
-              paddingHorizontal: spacing.lg,
-            }}
-            style={{ marginHorizontal: -spacing.lg }}>
+            contentContainerStyle={row}
+              style={bleed}>
             {favorites.map((r) => (
               <MiniKitchenCard key={r.id} restaurant={r} onPress={() => open(r)} />
             ))}
@@ -550,7 +567,7 @@ export default function FoodieHome() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chips}
-          style={{ marginHorizontal: -spacing.lg }}>
+          style={bleed}>
           <Chip
             label={filters.sort === 'recommended' ? 'Sort' : SORT_OPTIONS.find((s) => s.value === filters.sort)!.label}
             icon="chevron-down"
@@ -587,8 +604,8 @@ export default function FoodieHome() {
         keyExtractor={(r) => r.id}
         ListHeaderComponent={header}
         ListHeaderComponentStyle={{ marginBottom: spacing.md }}
-        contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + spacing.lg }]}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
+        contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + 88 }]}
+        ItemSeparatorComponent={() => <View style={{ height: 34 }} />}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item, index }) => (
           <FadeIn index={index} delay={200}>
@@ -658,84 +675,37 @@ export default function FoodieHome() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingTop: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: spacing.sm,
-  },
-  place: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(11,11,11,0.45)',
-    marginRight: spacing.sm,
-  },
-  placeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ivory },
-  bell: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(11,11,11,0.45)',
-  },
-  bellDot: {
-    position: 'absolute',
-    top: 6,
-    right: 7,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.gold,
-  },
-  dateline: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.textMuted,
-    flexShrink: 1,
-  },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    minHeight: 50,
-  },
+  content: { paddingHorizontal: gutter },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 13, height: 40, overflow: 'hidden' },
+  placeText: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: -0.1, color: colors.ivory, maxWidth: 130 },
+  dateline: { fontFamily: fonts.medium, fontSize: 14, color: 'rgba(247,244,238,0.72)' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, minHeight: 54, overflow: 'hidden' },
   searchInput: {
     flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 15,
+    fontFamily: fonts.medium,
+    fontSize: 16,
     color: colors.text,
-    paddingVertical: 12,
+    paddingVertical: 14,
     minWidth: 0,
     ...webNoOutline,
   },
   category: {
+    width: 80,
+    height: 84,
     alignItems: 'center',
-    gap: spacing.sm,
-    minWidth: 52,
-    paddingTop: spacing.xs,
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 22,
+    backgroundColor: colors.veil,
+    borderWidth: 1,
+    borderColor: colors.hairline,
   },
-  categoryLabel: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  categoryRule: {
-    height: 1.5,
-    alignSelf: 'stretch',
-    backgroundColor: 'transparent',
-  },
-  chips: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  categoryOn: { backgroundColor: colors.ivory, borderColor: colors.ivory },
+  categoryLabel: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: -0.1, color: colors.text, textAlign: 'center' },
+  chips: { gap: spacing.sm, paddingHorizontal: gutter },
   nudge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -744,15 +714,14 @@ const styles = StyleSheet.create({
   },
   nudgeBody: {
     flex: 1,
-    fontFamily: fonts.displayItalic,
-    fontSize: 16,
-    lineHeight: 22,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
     color: colors.textMuted,
   },
   nudgeLink: {
-    fontFamily: fonts.displayItalic,
+    fontFamily: fonts.semibold,
     color: colors.gold,
-    textDecorationLine: 'underline',
   },
   suggest: {
     gap: spacing.lg,

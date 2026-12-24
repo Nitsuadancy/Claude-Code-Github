@@ -17,7 +17,7 @@ export function OrderProgress({ order }: { order: Order }) {
       style={styles.progress}
       accessibilityLabel={`Step ${step + 1} of ${ORDER_PROGRESS.length}: ${ORDER_STATUS_LABEL[order.status]}`}>
       {ORDER_PROGRESS.map((s, i) => (
-        <View key={s} style={[styles.segment, i <= step && { backgroundColor: colors.gold }]} />
+        <View key={s} style={[styles.segment, i <= step && { backgroundColor: colors.goldBright }]} />
       ))}
     </View>
   );
@@ -42,16 +42,17 @@ export function OrderCard({
   compact?: boolean;
 }) {
   const active = isActive(order.status);
-  const statusColor =
-    endedWithoutSale(order.status) ? colors.danger : active ? colors.gold : colors.success;
+  const statusColor = endedWithoutSale(order.status) ? colors.danger : active ? colors.gold : colors.success;
   return (
-    <View style={[styles.card, active && { borderColor: colors.hairline }]}>
+    <View style={styles.card}>
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.number}>No. {orderNumber(order.id)}</Text>
           <Text style={[styles.status, { color: statusColor }]}>{ORDER_STATUS_LABEL[order.status]}</Text>
           <Text style={styles.title} numberOfLines={1}>
             {title}
+          </Text>
+          <Text style={styles.meta}>
+            No. {orderNumber(order.id)} · {formatOrderTime(order.createdAt)}
           </Text>
         </View>
         <Text style={styles.total}>{formatCents(amountCents ?? order.totalCents)}</Text>
@@ -59,17 +60,11 @@ export function OrderCard({
       {active ? <OrderProgress order={order} /> : null}
       {order.scheduledFor && active ? (
         <View style={styles.scheduled}>
-          <Icon name="calendar-clock" size={14} color={colors.gold} />
+          <Icon name="calendar-clock" size={18} color={colors.gold} />
           <Text style={styles.scheduledText}>
             {order.dropTitle ? `${order.dropTitle} · ` : ''}
             {formatPickup(order.scheduledFor, order.pickupBy, new Date())}
           </Text>
-        </View>
-      ) : null}
-      {order.customerNote && !compact ? (
-        <View style={styles.request} accessibilityLabel={`Customer note: ${order.customerNote}`}>
-          <Icon name="message-alert-outline" size={16} color={colors.gold} />
-          <Text style={styles.requestText}>“{order.customerNote}”</Text>
         </View>
       ) : null}
       {compact ? (
@@ -77,46 +72,49 @@ export function OrderCard({
           {order.lines.map((l) => `${l.quantity} × ${l.name}`).join(', ')}
         </Text>
       ) : (
-        <View style={{ gap: 2 }}>
+        <View style={{ gap: 6 }}>
           {order.lines.map((l) => (
-            <Text key={l.itemId} style={styles.line}>
-              {l.quantity} × {l.name}
-            </Text>
+            <View key={l.itemId} style={styles.item}>
+              <Text style={styles.count}>{l.quantity}</Text>
+              <Text style={styles.itemName}>{l.name}</Text>
+            </View>
           ))}
         </View>
       )}
-      <Text style={styles.meta}>{formatOrderTime(order.createdAt)}</Text>
+      {order.customerNote && !compact ? (
+        <View style={styles.request} accessibilityLabel={`Customer note: ${order.customerNote}`}>
+          <Icon name="message-alert-outline" size={19} color={colors.goldBright} />
+          <Text style={styles.requestText}>{order.customerNote}</Text>
+        </View>
+      ) : null}
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md + 2,
-    gap: spacing.sm + 2,
-    backgroundColor: colors.surface,
-  },
+  card: { borderRadius: radius.lg, padding: 18, gap: spacing.md, backgroundColor: colors.veil },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  title: { fontFamily: fonts.display, fontSize: 20, color: colors.ivory },
-  total: { fontFamily: fonts.mono, fontSize: 14, color: colors.ivory, fontVariant: ['tabular-nums'] },
-  number: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
-  status: { fontFamily: fonts.medium, fontSize: 13 },
-  progress: { flexDirection: 'row', gap: 4 },
-  scheduled: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.7, color: colors.ivory },
+  total: { fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.6, color: colors.ivory, fontVariant: ['tabular-nums'] },
+  status: { fontFamily: fonts.semibold, fontSize: 14 },
+  progress: { flexDirection: 'row', gap: 5 },
+  segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(247,244,238,0.18)' },
+  scheduled: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  scheduledText: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, letterSpacing: -0.1, color: colors.goldBright },
+  item: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  // The count is what the cook reads first, so it stands in its own column.
+  count: { minWidth: 22, fontFamily: fonts.display, fontSize: 18, color: colors.gold, fontVariant: ['tabular-nums'] },
+  itemName: { flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 23, letterSpacing: -0.2, color: colors.ivory },
   request: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
-    padding: spacing.sm + 2,
-    borderLeftWidth: 0,
+    gap: 11,
+    padding: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.goldTint,
   },
-  requestText: { flex: 1, fontFamily: fonts.displayItalic, fontSize: 14, lineHeight: 21, color: colors.ivory },
-  scheduledText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.gold },
-  segment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.border },
-  meta: { fontFamily: fonts.body, fontSize: 12, color: colors.textFaint },
-  line: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  requestText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ivory },
+  meta: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  line: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.text },
 });

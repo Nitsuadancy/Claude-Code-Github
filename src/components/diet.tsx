@@ -6,8 +6,8 @@ import { useStore, useViewer } from '@/state/store';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Allergen, DietaryTag, MenuItem } from '@/types';
 
-import { Body, Card, Chip, Eyebrow, FieldLabel, Heading } from './ui';
 import { Icon } from './icon';
+import { Body, Chip, Heading } from './ui';
 
 /** "Fits your diet" in gold, or an allergy warning, for one dish. */
 export function DietNote({ item, profile }: { item: MenuItem; profile: DietProfile }) {
@@ -45,16 +45,14 @@ export function DietPreferences() {
     dispatch({ type: 'updateProfile', changes });
 
   return (
-    <Card highlight style={{ gap: spacing.md }}>
-      <View style={{ gap: 4 }}>
-        <Eyebrow>Personalize</Eyebrow>
-        <Heading size={20}>Diet & allergies</Heading>
-        <Body muted style={{ fontSize: 13, lineHeight: 19 }}>
-          We’ll highlight dishes that fit and warn you about allergens. Always confirm with the chef
-          if an allergy is serious.
+    <View style={{ gap: spacing.md }}>
+      <View style={{ gap: 6 }}>
+        <Heading size={24}>Diet and allergies</Heading>
+        <Body muted>
+          We’ll highlight dishes that fit and warn you about allergens. Always confirm with the chef if an allergy is serious.
         </Body>
       </View>
-      <FieldLabel>I eat</FieldLabel>
+      <Text style={styles.label}>I eat</Text>
       <View style={styles.chips}>
         {DIETARY_TAGS.filter((t) => t.value !== 'spicy').map((t) => (
           <Chip
@@ -65,7 +63,7 @@ export function DietPreferences() {
           />
         ))}
       </View>
-      <FieldLabel>I avoid</FieldLabel>
+      <Text style={styles.label}>I avoid</Text>
       <View style={styles.chips}>
         {ALLERGENS.map((a) => (
           <Chip
@@ -76,7 +74,7 @@ export function DietPreferences() {
           />
         ))}
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -96,17 +94,16 @@ export function CartAllergyWarning({ names }: { names: string[] }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  text: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.2, flexShrink: 1 },
+  text: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: -0.1, flexShrink: 1 },
+  label: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.text, marginBottom: -4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   cartWarning: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: 12,
     alignItems: 'flex-start',
     padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(232,130,111,0.08)',
+    borderRadius: radius.lg,
+    backgroundColor: 'rgba(232,130,111,0.16)',
   },
-  cartWarningText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19, color: colors.text },
+  cartWarningText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ivory },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { Icon } from '@/components/icon';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 /**
  * Swipe a row left to reveal Remove; a long swipe removes it straight away.
@@ -42,7 +42,9 @@ export function SwipeToRemove({
 
 const styles = StyleSheet.create({
   action: {
-    width: 96,
+    width: 92,
+    marginLeft: 8,
+    borderRadius: radius.lg,
     backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',

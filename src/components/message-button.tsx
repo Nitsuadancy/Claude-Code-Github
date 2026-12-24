@@ -23,8 +23,8 @@ export function MessageButton({
       accessibilityRole="button"
       accessibilityLabel={unread ? `${label}, ${unread} new` : label}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, compact && styles.compact, pressed && { backgroundColor: colors.surfaceRaised }]}>
-      <Icon name="message-text-outline" size={18} color={colors.gold} />
+      style={({ pressed }) => [styles.button, compact && styles.compact, pressed && { opacity: 0.7 }]}>
+      <Icon name="message-text-outline" size={19} color={colors.ivory} />
       <Text style={styles.label} numberOfLines={1}>
         {label}
       </Text>
@@ -57,15 +57,14 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.hairline,
+    gap: 12,
+    paddingHorizontal: 18,
+    minHeight: 52,
+    borderRadius: radius.pill,
+    backgroundColor: colors.veil,
   },
-  compact: { paddingVertical: 10 },
-  label: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.text },
+  compact: { minHeight: 48 },
+  label: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.ivory },
   badge: {
     minWidth: 22,
     height: 22,
@@ -78,5 +77,5 @@ const styles = StyleSheet.create({
   badgeText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.onGold, fontVariant: ['tabular-nums'] },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
-  lineText: { fontFamily: fonts.medium, fontSize: 13, color: colors.gold },
+  lineText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
 });

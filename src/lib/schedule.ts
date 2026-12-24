@@ -48,3 +48,14 @@ export function formatPickup(scheduledFor: string, pickupBy: string | undefined,
   const end = new Date(pickupBy).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return `Pickup ${formatSlot(scheduledFor, now)} – ${end}`;
 }
+
+/** "8–11 AM" or "10 AM–2 PM" for a pickup window. */
+export function clockRange(start: string, end: string): string {
+  const clock = (iso: string) =>
+    new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
+  const a = clock(start);
+  const b = clock(end);
+  const half = (t: string) => t.match(/\s(AM|PM)$/i)?.[1];
+  // One AM/PM is enough when both ends share it.
+  return half(a) && half(a) === half(b) ? `${a.replace(/\s(AM|PM)$/i, '')}–${b}` : `${a}–${b}`;
+}

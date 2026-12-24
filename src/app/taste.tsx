@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ import * as haptics from '@/lib/haptics';
 import { formatCents } from '@/lib/money';
 import { openBakeDays } from '@/lib/bake-days';
 import { isBakeDayKitchen, orderingLine } from '@/lib/ordering';
-import { tasteFeed, type TasteDish } from '@/lib/taste';
+import { startWith, tasteFeed, type TasteDish } from '@/lib/taste';
 import { useAllRestaurants, useDietProfile, useStore } from '@/state/store';
 import { useAddToCart } from '@/state/use-add-to-cart';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -35,8 +35,10 @@ export default function Taste() {
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [now] = useState(() => new Date());
+  // Opened from a dish on home, the feed starts on that dish; the rest keep their turns.
+  const { dish: startAt } = useLocalSearchParams<{ dish?: string }>();
   const [index, setIndex] = useState(0);
-  const feed = tasteFeed(restaurants, now);
+  const feed = startWith(tasteFeed(restaurants, now), startAt);
   const cartCount = state.cart.lines.reduce((n, l) => n + l.quantity, 0);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/foodie'));

@@ -1,22 +1,25 @@
 import { router, useScrollToTop } from 'expo-router';
 import { type ComponentRef, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountSettings, GuestSettings } from '@/components/account-settings';
-import { Passport } from '@/components/passport';
 import { DietPreferences } from '@/components/diet';
+import { Ambient } from '@/components/material';
+import { Passport } from '@/components/passport';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
-import { GoldButton, Heading, Screen } from '@/components/ui';
+import { Body, GoldButton, Heading } from '@/components/ui';
 import { endedWithoutSale } from '@/lib/orders';
 import { marketFor } from '@/data/regions';
 import { nearbyKitchens, userPlace } from '@/lib/location';
 import { lookupZip } from '@/lib/zips';
 import { passportStamps } from '@/lib/passport';
 import { useAllRestaurants, useStore, useViewer } from '@/state/store';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, gutter, spacing } from '@/theme';
 
 export default function Profile() {
   const { state } = useStore();
+  const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroll);
   const userId = state.user?.id;
@@ -42,59 +45,72 @@ export default function Profile() {
     .slice(0, 2)
     .toUpperCase();
 
+  // The page is lit by the last kitchen you picked up from.
+  const latest = restaurants.find((r) => r.id === stamps[stamps.length - 1]?.restaurantId);
+
   return (
-    <Screen edges={['top']}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Ambient uri={(latest ?? passportKitchens[0])?.coverUris[0]} strength={0.45} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           ref={scroll}
           contentContainerStyle={{
-            padding: spacing.lg,
-            gap: spacing.xl,
+            paddingHorizontal: gutter,
+            paddingTop: insets.top + spacing.md,
+            gap: 32,
             paddingBottom: TAB_BAR_SPACE + spacing.lg,
           }}
           keyboardShouldPersistTaps="handled">
           <View style={styles.identity}>
-            <View style={styles.avatar}>
-              <Text style={styles.initials}>{initials || 'M'}</Text>
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Heading size={28}>{state.user?.name || 'Your profile'}</Heading>
-              <Text style={styles.since}>{here.label} · {state.user ? 'Foodie' : 'Browsing'}</Text>
+            {state.user ? (
+              <View style={styles.avatar}>
+                <Text style={styles.initials} maxFontSizeMultiplier={1.2}>
+                  {initials || 'M'}
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ flex: 1, gap: 3 }}>
+              <Heading size={state.user ? 30 : 36} numberOfLines={2}>
+                {state.user?.name || 'Your profile'}
+              </Heading>
+              <Text style={styles.since}>
+                {state.user ? 'Foodie' : 'Browsing'} in {here.label}
+              </Text>
             </View>
           </View>
           {!state.user ? (
-            <View style={styles.join}>
-              <Text style={styles.joinTitle}>Order in a few seconds</Text>
-              <Text style={styles.joinBody}>
-                Sign in with your phone number to order, save kitchens you love and collect passport stamps.
-              </Text>
+            <View style={{ gap: spacing.md }}>
+              <Body>Sign in with your phone number to order, save kitchens you love and collect passport stamps.</Body>
               <GoldButton
                 title="Sign in or join"
-                chevron
                 onPress={() => router.push({ pathname: '/login', params: { then: '/foodie/profile' } })}
               />
             </View>
           ) : null}
-          <View style={styles.stats}>
-            <Stat value={orders} label={orders === 1 ? 'Order' : 'Orders'} />
-            <Stat value={kitchens} label={kitchens === 1 ? 'Kitchen tried' : 'Kitchens tried'} />
-            <Stat value={state.favoriteRestaurantIds.length} label="Favorites" />
-            <Stat value={reviews} label={reviews === 1 ? 'Review' : 'Reviews'} />
-          </View>
           <Passport city={city} stamps={stamps} kitchens={passportKitchens} />
+          {state.user ? (
+            <View style={styles.stats}>
+              <Stat value={orders} label={orders === 1 ? 'Order' : 'Orders'} />
+              <Stat value={kitchens} label={kitchens === 1 ? 'Kitchen' : 'Kitchens'} />
+              <Stat value={state.favoriteRestaurantIds.length} label="Saved" />
+              <Stat value={reviews} label={reviews === 1 ? 'Review' : 'Reviews'} />
+            </View>
+          ) : null}
           <DietPreferences />
           {state.user ? <AccountSettings showIdentity={false} /> : <GuestSettings />}
         </ScrollView>
       </KeyboardAvoidingView>
-    </Screen>
+    </View>
   );
 }
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.stat} accessible accessibilityLabel={`${value} ${label}`}>
-      <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label} numberOfLines={2}>
+      <Text style={styles.value} maxFontSizeMultiplier={1.2}>
+        {value}
+      </Text>
+      <Text style={styles.label} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {label}
       </Text>
     </View>
@@ -102,38 +118,12 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  join: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
-  joinTitle: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ivory },
-  joinBody: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: { fontFamily: fonts.semibold, fontSize: 22, color: colors.gold },
-  since: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
-  stats: {
-    flexDirection: 'row',
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.md,
-  },
-  stat: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  value: {
-    fontFamily: fonts.display,
-    fontSize: 24,
-    letterSpacing: -0.5,
-    color: colors.ivory,
-    fontVariant: ['tabular-nums'],
-  },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.ivory, alignItems: 'center', justifyContent: 'center' },
+  initials: { fontFamily: fonts.display, fontSize: 27, letterSpacing: -1, color: colors.ink },
+  since: { fontFamily: fonts.medium, fontSize: 16, color: colors.textMuted },
+  stats: { flexDirection: 'row' },
+  stat: { flex: 1, gap: 2 },
+  value: { fontFamily: fonts.display, fontSize: 34, letterSpacing: -1.4, color: colors.ivory, fontVariant: ['tabular-nums'] },
+  label: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
 });

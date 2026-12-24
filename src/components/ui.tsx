@@ -21,6 +21,7 @@ import Reanimated from 'react-native-reanimated';
 
 import { colors, fonts, radius, spacing } from '@/theme';
 import { Icon, type IconName } from './icon';
+import { Glass } from './material';
 import { usePressScale } from './motion';
 
 export type { IconName } from './icon';
@@ -74,7 +75,7 @@ export function Rays({
 
 /* ---------- Text ---------- */
 
-/** Serif display text for titles, restaurant and dish names. */
+/** Display text for titles, kitchen and dish names. */
 export function Heading({
   style,
   size = 32,
@@ -88,7 +89,7 @@ export function Heading({
       {...props}
       style={[
         styles.heading,
-        { fontSize: size, lineHeight: Math.round(size * 1.08), letterSpacing: -size * 0.028 },
+        { fontSize: size, lineHeight: Math.round(size * 1.06), letterSpacing: -size * 0.032 },
         italic && { fontFamily: fonts.displayItalic },
         style,
       ]}
@@ -105,30 +106,43 @@ export function Body({ style, muted, ...props }: TextProps & { muted?: boolean }
   return <Text {...props} style={[styles.body, muted && { color: colors.textMuted }, style]} />;
 }
 
-/** A serif section title with an optional quiet label and an action on the right. */
+/** A section title with an optional quiet line under it, and a way to see more on the right. */
 export function SectionHeader({
   eyebrow,
   title,
   action,
+  more,
+  onMore,
   style,
 }: {
   eyebrow?: string;
   title: string;
   action?: ReactNode;
+  /** Text for the "see more" link, e.g. "See all". */
+  more?: string;
+  onMore?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
     <View style={[styles.sectionHeader, style]}>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Heading size={24}>{title}</Heading>
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <Heading size={22}>{title}</Heading>
       </View>
       {action}
+      {more && onMore ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${more}: ${title}`} onPress={onMore} hitSlop={10} style={styles.more}>
+          <Text maxFontSizeMultiplier={1.3} style={styles.moreText}>
+            {more}
+          </Text>
+          <Icon name="chevron-right" size={15} color={colors.gold} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-/** Smaller serif title used inside forms. */
+/** Smaller title used inside forms. */
 export function SectionTitle({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   return (
     <Heading size={20} style={[{ marginTop: spacing.md }, style]}>
@@ -205,12 +219,12 @@ export function GoldButton({
 }) {
   const press = usePressScale();
   const primary = variant === 'primary';
-  const textColor = primary ? colors.bg : variant === 'outline' ? colors.ivory : colors.gold;
+  const textColor = primary ? colors.ink : variant === 'outline' ? colors.ivory : colors.gold;
   const surface =
     variant === 'primary'
       ? { backgroundColor: colors.ivory }
       : variant === 'outline'
-        ? { borderWidth: 1, borderColor: colors.borderStrong }
+        ? { borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.veil }
         : null;
   const content = loading ? (
     <ActivityIndicator color={textColor} />
@@ -253,6 +267,8 @@ export function IconCircleButton({
   label,
   size = 44,
   dot,
+  color = colors.ivory,
+  children,
 }: {
   icon: IconName;
   onPress: () => void;
@@ -260,20 +276,25 @@ export function IconCircleButton({
   size?: number;
   /** Show a small gold notification dot. */
   dot?: boolean;
+  color?: string;
+  /** Replaces the plain icon, e.g. to animate it. */
+  children?: ReactNode;
 }) {
+  const press = usePressScale(0.9);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={8}
-      style={({ pressed }) => [
-        styles.circleButton,
-        { width: size, height: size, borderRadius: size / 2 },
-        pressed && { opacity: 0.7 },
-      ]}>
-      <Icon name={icon} size={size * 0.48} color={colors.ivory} />
-      {dot ? <View style={styles.dot} /> : null}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      hitSlop={8}>
+      <Reanimated.View style={press.style}>
+        <Glass style={[styles.circleButton, { width: size, height: size }]} round={size / 2}>
+          {children ?? <Icon name={icon} size={size * 0.46} color={color} />}
+          {dot ? <View style={styles.dot} /> : null}
+        </Glass>
+      </Reanimated.View>
     </Pressable>
   );
 }
@@ -325,39 +346,47 @@ export function TextField({
   const [focused, setFocused] = useState(false);
   const readOnly = input.editable === false;
   return (
-    <View style={[{ gap: spacing.sm }, containerStyle]}>
-      {label ? <FieldLabel>{label}</FieldLabel> : null}
+    <View style={[{ gap: 6 }, containerStyle]}>
       <View
         style={[
           styles.field,
-          focused && { borderColor: colors.gold },
+          label ? styles.fieldLabeled : null,
+          focused && styles.fieldFocused,
           error ? { borderColor: colors.danger } : null,
-          readOnly && { backgroundColor: 'transparent' },
+          readOnly && styles.fieldReadOnly,
         ]}>
-        <TextInput
-          placeholderTextColor={colors.textFaint}
-          selectionColor={colors.gold}
-          cursorColor={colors.gold}
-          keyboardAppearance="dark"
-          accessibilityLabel={label ?? input.placeholder}
-          numberOfLines={input.multiline ? 5 : undefined}
-          {...input}
-          onFocus={(e) => {
-            setFocused(true);
-            input.onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setFocused(false);
-            input.onBlur?.(e);
-          }}
-          style={[
-            styles.input,
-            readOnly && { color: colors.textMuted },
-            input.multiline && { minHeight: 120, textAlignVertical: 'top', paddingTop: 14, paddingBottom: 14 },
-          ]}
-        />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {label ? (
+            <Text maxFontSizeMultiplier={1.3} style={[styles.innerLabel, focused && { color: colors.gold }]}>
+              {label}
+            </Text>
+          ) : null}
+          <TextInput
+            placeholderTextColor={colors.textFaint}
+            selectionColor={colors.gold}
+            cursorColor={colors.gold}
+            keyboardAppearance="dark"
+            accessibilityLabel={label ?? input.placeholder}
+            numberOfLines={input.multiline ? 4 : undefined}
+            {...input}
+            onFocus={(e) => {
+              setFocused(true);
+              input.onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setFocused(false);
+              input.onBlur?.(e);
+            }}
+            style={[
+              styles.input,
+              label ? styles.inputLabeled : null,
+              readOnly && { color: colors.textMuted },
+              input.multiline && { minHeight: 92, textAlignVertical: 'top' },
+            ]}
+          />
+        </View>
         {icon ? (
-          <Icon name={icon} size={20} color={focused ? colors.gold : colors.textMuted} />
+          <Icon name={icon} size={20} color={focused ? colors.gold : colors.textFaint} />
         ) : null}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -384,16 +413,29 @@ export function PickerField({
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ gap: spacing.sm }, containerStyle]}>
-      {label ? <FieldLabel>{label}</FieldLabel> : null}
+    <View style={[{ gap: 6 }, containerStyle]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label ? `${label}: ${value ?? placeholder}` : (value ?? placeholder)}
         onPress={onPress}
-        style={[styles.field, error ? { borderColor: colors.danger } : null]}>
-        <Text numberOfLines={1} style={[styles.input, { color: value ? colors.text : colors.textFaint }]}>
-          {value ?? placeholder}
-        </Text>
+        style={({ pressed }) => [
+          styles.field,
+          label ? styles.fieldLabeled : null,
+          error ? { borderColor: colors.danger } : null,
+          pressed && { backgroundColor: colors.surfaceRaised },
+        ]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {label ? (
+            <Text maxFontSizeMultiplier={1.3} style={styles.innerLabel}>
+              {label}
+            </Text>
+          ) : null}
+          <Text
+            numberOfLines={1}
+            style={[styles.input, label ? styles.inputLabeled : null, { flex: 0, color: value ? colors.text : colors.textFaint }]}>
+            {value ?? placeholder}
+          </Text>
+        </View>
         <Icon name={icon} size={20} color={colors.textMuted} />
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -418,12 +460,12 @@ export function Chip({
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected]}>
-      <Text style={[styles.chipText, selected && { color: colors.bg }]}>{label}</Text>
+      <Text style={[styles.chipText, selected && { color: colors.ink }]}>{label}</Text>
       {icon ? (
         <Icon
           name={icon}
           size={16}
-          color={selected ? colors.bg : colors.textMuted}
+          color={selected ? colors.ink : colors.textMuted}
           style={{ marginLeft: 4 }}
         />
       ) : null}
@@ -467,25 +509,25 @@ export const styles = StyleSheet.create({
   },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.text },
   sectionHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingBottom: 2 },
+  moreText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md + 4,
     gap: spacing.sm,
   },
   button: {
-    minHeight: 54,
+    minHeight: 56,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
   buttonText: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.1 },
-  circleButton: {
-    backgroundColor: 'rgba(10, 9, 7, 0.62)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  circleButton: { alignItems: 'center', justifyContent: 'center' },
   dot: {
     position: 'absolute',
     top: 9,
@@ -498,41 +540,47 @@ export const styles = StyleSheet.create({
   link: { fontFamily: fonts.semibold, color: colors.gold, fontSize: 14 },
   label: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
   field: {
-    minHeight: 54,
+    minHeight: 56,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md + 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
+  fieldLabeled: { minHeight: 64, paddingTop: 11, paddingBottom: 9 },
+  fieldFocused: { borderColor: colors.gold, backgroundColor: colors.surfaceRaised },
+  fieldReadOnly: { backgroundColor: 'transparent' },
+  innerLabel: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   input: {
     flex: 1,
-    fontFamily: fonts.body,
+    fontFamily: fonts.medium,
     fontSize: 16,
+    lineHeight: 22,
     color: colors.text,
     paddingVertical: 14,
     minWidth: 0,
     ...webNoOutline,
   },
+  inputLabeled: { flex: 0, paddingVertical: 2 },
   error: { fontFamily: fonts.body, color: colors.danger, fontSize: 13 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.hairline,
     borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: colors.surface,
+    paddingHorizontal: 16,
+    minHeight: 40,
+    backgroundColor: colors.veil,
   },
   chipSelected: { borderColor: colors.ivory, backgroundColor: colors.ivory },
-  chipText: { fontFamily: fonts.medium, color: colors.text, fontSize: 13 },
+  chipText: { fontFamily: fonts.semibold, color: colors.text, fontSize: 14, letterSpacing: -0.1 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badgeDot: { width: 6, height: 6, borderRadius: 3 },
-  badgeOnPhoto: { backgroundColor: 'rgba(10, 9, 7, 0.7)', borderRadius: radius.sm, paddingVertical: 5, paddingHorizontal: 9 },
+  badgeOnPhoto: { backgroundColor: colors.glass, borderRadius: radius.sm, paddingVertical: 5, paddingHorizontal: 9 },
   badgeText: { fontFamily: fonts.medium, fontSize: 12 },
 });
 

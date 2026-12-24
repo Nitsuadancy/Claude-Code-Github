@@ -23,7 +23,7 @@ export function useAddToCart() {
   const remaining = (restaurant: Restaurant, item: MenuItem, now = new Date(), drop?: Drop) =>
     remainingToday(item, state.orders, restaurant.id, drop ? new Date(drop.pickupStart) : now);
 
-  const add = (restaurant: Restaurant, item: MenuItem, now = new Date(), drop?: Drop) => {
+  const add = (restaurant: Restaurant, item: MenuItem, now = new Date(), drop?: Drop, count = 1) => {
     const left = remaining(restaurant, item, now, drop);
     if (left !== null && quantity(restaurant.id, item.id, drop) >= left) {
       haptics.warning();
@@ -31,7 +31,7 @@ export function useAddToCart() {
     }
     const doAdd = () => {
       haptics.tap();
-      dispatch({ type: 'addToCart', restaurantId: restaurant.id, itemId: item.id, max: left, dropId: drop?.id });
+      dispatch({ type: 'addToCart', restaurantId: restaurant.id, itemId: item.id, max: left, quantity: count, dropId: drop?.id });
     };
     if (state.cart.restaurantId && state.cart.lines.length && !sameCart(restaurant.id, drop)) {
       const otherKitchen = state.cart.restaurantId !== restaurant.id;

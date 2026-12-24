@@ -41,3 +41,20 @@ export function tasteFeed(restaurants: Restaurant[], now: Date): TasteDish[] {
   }
   return feed;
 }
+
+/** Moves one dish ("kitchenId:itemId") to the front of the feed, leaving the rest in order. */
+export function startWith(feed: TasteDish[], key: string | undefined): TasteDish[] {
+  const at = feed.findIndex((d) => `${d.restaurant.id}:${d.item.id}` === key);
+  return at > 0 ? [feed[at], ...feed.slice(0, at), ...feed.slice(at + 1)] : feed;
+}
+
+/** A few dish photos from different kitchens nearby, to dress up empty screens. */
+export function temptingPhotos(restaurants: Restaurant[], count = 3): string[] {
+  const photos: string[] = [];
+  for (const r of restaurants) {
+    if (r.status === 'draft' || photos.length >= count) continue;
+    const dish = r.menu.find((m) => m.id === r.signatureItemId && m.photoUri) ?? r.menu.find((m) => m.photoUri);
+    if (dish?.photoUri && !photos.includes(dish.photoUri)) photos.push(dish.photoUri);
+  }
+  return photos;
+}

@@ -1,18 +1,21 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { openBakeDays } from '@/lib/bake-days';
 import { isBakeDayKitchen, orderingLine, takingOrders } from '@/lib/ordering';
 import type { PhotoSize } from '@/lib/photo';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { alpha } from '@/lib/tint';
+import { colors, fonts, radius } from '@/theme';
 import type { Restaurant } from '@/types';
 
-import { FoundingMark, LicensedMark, VerifiedSeal } from './chef';
+import { ChefAvatar, FoundingMark, LicensedMark, VerifiedSeal } from './chef';
+import { Glass } from './material';
 import { Pop, PressableScale } from './motion';
 import { Icon } from './icon';
 import { Countdown } from './countdown';
 import { Photo } from './photo';
+import { IconCircleButton } from './ui';
 
 
 /** "4.6 (128)", or "New" before the first rating. */
@@ -55,7 +58,7 @@ export function RestaurantCover({
   }
   const initial = monogram ?? (restaurant.name.trim().charAt(0).toUpperCase() || 'M');
   return (
-    <LinearGradient colors={['#1F1A12', '#0E0C09']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[style, styles.monogramWrap]}>
+    <LinearGradient colors={['#2A2219', '#15110D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[style, styles.monogramWrap]}>
       {/* A quiet seal, like a monogram pressed into a menu card, until the chef adds photos. */}
       <View
         style={[
@@ -73,7 +76,32 @@ function cuisineLine(r: Restaurant): string {
   return r.cuisine.replace(/\s*•\s*/g, ' · ');
 }
 
-/** Feed entry: a photo, then the kitchen's name, the chef's byline and one line of facts. */
+/** The kitchen's ordering status on frosted glass, for the corner of a photo. */
+export function StatusPill({ label, open }: { label: string; open: boolean }) {
+  return (
+    <Glass style={styles.status} intensity={44}>
+      <View style={[styles.statusDot, { backgroundColor: open ? colors.success : colors.textMuted }]} />
+      <Text style={styles.statusText} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+        {label}
+      </Text>
+    </Glass>
+  );
+}
+
+/** Up to two more photos for the side of a kitchen's card: its dishes first, then its other covers. */
+export function sidePhotos(r: Restaurant): string[] {
+  const seen = new Set([r.coverUris[0]]);
+  const out: string[] = [];
+  for (const uri of [...r.menu.filter((m) => m.available).map((m) => m.photoUri), ...r.coverUris]) {
+    if (uri && !seen.has(uri) && out.length < 2) {
+      seen.add(uri);
+      out.push(uri);
+    }
+  }
+  return out;
+}
+
+/** Feed entry: the cover beside two of the kitchen's dishes, then who cooks, where, and how it's rated. */
 export function RestaurantCard({
   restaurant,
   favorite,
@@ -93,6 +121,7 @@ export function RestaurantCard({
   const next = isBakeDayKitchen(restaurant) && restaurant.acceptingOrders ? openBakeDays(restaurant, now)[0] : undefined;
   const closingSoon = next && new Date(next.closesAt).getTime() - now.getTime() < 24 * 3_600_000 ? next : undefined;
   const open = isOpenNow(restaurant, now);
+  const side = sidePhotos(restaurant);
   // The heart sits beside the card's main button, not inside it, so screen
   // readers and browsers treat them as two separate controls.
   return (
@@ -100,113 +129,96 @@ export function RestaurantCard({
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={`${restaurant.name}, ${restaurant.cuisine}, ${formatRating(restaurant, true)}, ${open ? 'open now' : 'closed'}`}
+        scaleTo={0.98}
         onPress={onPress}>
-        <View style={styles.coverWrap}>
-          <RestaurantCover restaurant={restaurant} style={styles.cover} monogram={monogram} />
+        <View style={styles.mosaic}>
+          <RestaurantCover restaurant={restaurant} style={styles.mosaicMain} monogram={monogram} />
+          {side.length ? (
+            <View style={styles.mosaicSide}>
+              {side.map((uri) => (
+                <Photo key={uri} uri={uri} size="thumb" style={styles.mosaicTile} />
+              ))}
+            </View>
+          ) : null}
+          <View style={styles.statusPosition}>
+            <StatusPill label={orderingLine(restaurant, now)} open={open} />
+          </View>
         </View>
         <View style={styles.info}>
-          <View style={styles.nameRow}>
-            <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>
-              {restaurant.name}
-            </Text>
-            {restaurant.verified ? <VerifiedSeal /> : null}
-            {restaurant.founding ? <FoundingMark /> : null}
-            {restaurant.licensed ? <LicensedMark /> : null}
-          </View>
-          <Text style={styles.byline} numberOfLines={1}>
-            {restaurant.chefName}
-            {restaurant.neighborhood ? `, ${restaurant.neighborhood}` : ''}
-          </Text>
-          <View style={styles.metaRow}>
-            {/* When to order is the useful part, so it never truncates; the cuisine gives way on narrow phones. */}
-            <Text style={[styles.meta, styles.noShrink, open && { color: colors.success }]} numberOfLines={1}>
-              {orderingLine(restaurant, now)}
-            </Text>
-            <Text style={styles.metaDot}>·</Text>
-            {closingSoon ? (
-              // In the last day before orders close, the countdown matters more than the cuisine.
-              <Countdown to={closingSoon.closesAt} prefix="closes in " color={colors.textFaint} />
-            ) : (
-              <Text style={styles.meta} numberOfLines={1}>
-                {cuisineLine(restaurant)}
+          <ChefAvatar name={restaurant.chefName || 'M'} photoUri={restaurant.chefPhotoUri} size={42} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>
+                {restaurant.name}
               </Text>
-            )}
-            <Text style={styles.metaDot}>·</Text>
-            <Icon name="star" size={11} color={colors.gold} />
-            <Text style={[styles.meta, styles.noShrink]}>{formatRating(restaurant)}</Text>
+              {restaurant.verified ? <VerifiedSeal /> : null}
+            </View>
+            <Text style={styles.byline} numberOfLines={1}>
+              {[restaurant.chefName, restaurant.neighborhood].filter(Boolean).join(' · ')}
+            </Text>
+            <View style={styles.metaRow}>
+              {closingSoon ? (
+                // In the last day before orders close, the countdown matters more than the cuisine.
+                <Countdown to={closingSoon.closesAt} prefix="Orders close in " color={colors.textMuted} />
+              ) : (
+                <Text style={styles.meta} numberOfLines={1}>
+                  {cuisineLine(restaurant)}
+                </Text>
+              )}
+              {restaurant.founding ? <FoundingMark /> : null}
+              {restaurant.licensed ? <LicensedMark /> : null}
+            </View>
+          </View>
+          <View style={styles.rating} accessible={false}>
+            <Icon name="star" size={13} color={colors.gold} />
+            <Text style={styles.ratingText}>{restaurant.ratingCount ? restaurant.rating.toFixed(1) : 'New'}</Text>
           </View>
         </View>
       </PressableScale>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={favorite ? `Remove ${restaurant.name} from favorites` : `Add ${restaurant.name} to favorites`}
-        hitSlop={10}
-        onPress={onToggleFavorite}
-        style={[styles.heart, styles.heartPosition]}>
-        <Pop trigger={favorite}>
-          <Icon name={favorite ? 'heart' : 'heart-outline'} size={18} color={favorite ? colors.gold : colors.ivory} />
-        </Pop>
-      </Pressable>
+      <View style={styles.heartPosition}>
+        <IconCircleButton
+          icon="heart-outline"
+          size={38}
+          label={favorite ? `Remove ${restaurant.name} from favorites` : `Add ${restaurant.name} to favorites`}
+          onPress={onToggleFavorite}>
+          <Pop trigger={favorite}>
+            <Icon name={favorite ? 'heart' : 'heart-outline'} size={18} color={favorite ? colors.gold : colors.ivory} />
+          </Pop>
+        </IconCircleButton>
+      </View>
     </View>
   );
 }
 
-/** Portrait photo with the name beneath, for the horizontal "Tonight’s table" row. */
-export function FeaturedCard({
-  restaurant,
-  onPress,
-  width,
-}: {
-  restaurant: Restaurant;
-  onPress: () => void;
-  width: number;
-}) {
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`${restaurant.name}, ${restaurant.cuisine}`}
-      onPress={onPress}
-      style={{ width, gap: spacing.sm + 2 }}>
-      <View style={[styles.coverWrap, { width, height: width * 1.25 }]}>
-        <RestaurantCover restaurant={restaurant} style={StyleSheet.absoluteFill} monogramSize={80} />
-      </View>
-      <View style={{ gap: 3 }}>
-        <Text style={[styles.name, { fontSize: 19 }]} numberOfLines={1}>
-          {restaurant.name}
-        </Text>
-        <Text style={styles.byline} numberOfLines={1}>
-          {restaurant.chefName}
-          {restaurant.neighborhood ? `, ${restaurant.neighborhood}` : ''}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
-
 const styles = StyleSheet.create({
-  // Feed entries are photo-led: no box, just an image and type beneath it.
-  coverWrap: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
-  cover: { width: '100%', aspectRatio: 3 / 2 },
-  heartPosition: { position: 'absolute', top: spacing.sm + 2, right: spacing.sm + 2 },
-  heart: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(10,9,7,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  mosaic: { flexDirection: 'row', gap: 3, height: 228, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.bg },
+  mosaicMain: { flex: 2, height: '100%' },
+  mosaicSide: { flex: 1, gap: 3 },
+  mosaicTile: { flex: 1, width: '100%' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, height: 32, overflow: 'hidden', maxWidth: '100%' },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: -0.1, color: colors.ivory, flexShrink: 1 },
+  statusPosition: { position: 'absolute', top: 12, left: 12, right: 64, flexDirection: 'row' },
+  heartPosition: { position: 'absolute', top: 10, right: 10 },
   monogramWrap: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   seal: { borderWidth: 1, borderColor: colors.hairline, alignItems: 'center', justifyContent: 'center' },
   monogram: { fontFamily: fonts.display, color: colors.gold },
-  info: { paddingTop: spacing.md - 2, gap: 3 },
-  name: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5, color: colors.ivory },
+  info: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 14 },
+  name: { fontFamily: fonts.display, fontSize: 19, letterSpacing: -0.5, color: colors.ivory },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   byline: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textFaint, flexShrink: 1 },
-  metaDot: { color: colors.textFaint, fontSize: 13 },
-  noShrink: { flexShrink: 0 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 1 },
+  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, flexShrink: 1 },
+  rating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.veil,
+  },
+  ratingText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ivory, fontVariant: ['tabular-nums'] },
 });
 
 /**
@@ -219,11 +231,14 @@ export function CoverGallery({
   width,
   height,
   dotsTop,
+  tint = colors.bg,
 }: {
   restaurant: Restaurant;
   width: number;
   height: number;
   dotsTop: number;
+  /** The page color the photo fades into. */
+  tint?: string;
 }) {
   const [index, setIndex] = useState(0);
   const covers = restaurant.coverUris;
@@ -231,8 +246,8 @@ export function CoverGallery({
   const fade = (
     <LinearGradient
       pointerEvents="none"
-      colors={['rgba(10,9,7,0.5)', 'transparent', colors.bg]}
-      locations={[0, 0.4, 1]}
+      colors={[alpha(tint, 0.5), alpha(tint, 0), alpha(tint, 0.62), tint]}
+      locations={[0, 0.3, 0.72, 1]}
       style={StyleSheet.absoluteFill}
     />
   );

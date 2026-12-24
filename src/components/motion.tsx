@@ -10,10 +10,14 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Reanimated, {
+  cancelAnimation,
+  Easing as ReanimatedEasing,
   FadeInDown,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -159,16 +163,19 @@ export function SpringIn({
   children,
   style,
   from = 0.55,
+  delay = 0,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Above 1, the content drops into place like a rubber stamp. */
   from?: number;
+  delay?: number;
 }) {
   const reduce = useReducedMotion();
   const progress = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
-    progress.set(withSpring(1, { damping: 14, stiffness: 320 }));
-  }, [progress]);
+    progress.set(withDelay(delay, withSpring(1, { damping: 14, stiffness: 320 })));
+  }, [progress, delay]);
   const animated = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.get() * 1.8),
     transform: [{ scale: from + (1 - from) * progress.get() }],
@@ -194,4 +201,17 @@ export function usePressScale(to = 0.97) {
       scale.set(withSpring(1, { damping: 12, stiffness: 400 }));
     },
   };
+}
+
+/** A slow fade in and out, for the part of a progress bar that's happening now. Still with Reduce Motion on. */
+export function Breathe({ style }: { style?: StyleProp<ViewStyle> }) {
+  const reduce = useReducedMotion();
+  const glow = useSharedValue(1);
+  useEffect(() => {
+    if (reduce) return;
+    glow.set(withRepeat(withTiming(0.4, { duration: 1100, easing: ReanimatedEasing.inOut(ReanimatedEasing.quad) }), -1, true));
+    return () => cancelAnimation(glow);
+  }, [glow, reduce]);
+  const animated = useAnimatedStyle(() => ({ opacity: glow.get() }));
+  return <Reanimated.View style={[style, animated]} />;
 }

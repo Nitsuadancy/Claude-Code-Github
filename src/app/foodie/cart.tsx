@@ -1,21 +1,26 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useScrollToTop } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddControl } from '@/components/add-control';
 import { Countdown } from '@/components/countdown';
+import { DateBlock } from '@/components/date-block';
 import { CartAllergyWarning } from '@/components/diet';
 import { EmptyState } from '@/components/empty-state';
-import { Ticket } from '@/components/ticket';
-import { isOpenNow } from '@/components/restaurant-card';
+import { Icon } from '@/components/icon';
+import { Ambient } from '@/components/material';
+import { Photo } from '@/components/photo';
+import { isOpenNow, RestaurantCover } from '@/components/restaurant-card';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
 import { OptionSheet } from '@/components/option-sheet';
 import { SwipeToRemove } from '@/components/swipe-to-remove';
+import { Ticket } from '@/components/ticket';
 import {
   Body,
-  FieldLabel,
   GoldButton,
   Heading,
-  type IconName,
   PickerField,
   Screen,
   TextField,
@@ -26,28 +31,30 @@ import { allergenConflicts } from '@/lib/diet';
 import { remainingToday } from '@/lib/limits';
 import { formatCents } from '@/lib/money';
 import { estimateReadyAt } from '@/lib/orders';
-import { findDrop, formatDropDeadline, formatDropPickup } from '@/lib/drops';
+import { findDrop, formatDropDeadline } from '@/lib/drops';
 import { applyCode, describeCode, normalizeCode } from '@/lib/discounts';
 import { computeCartTotals, kitchenFee, kitchenFeeRate, movementFee, MOVEMENT_FEE_TERMS, TIP_RATES, tipFor } from '@/lib/pricing';
 import { bakeDayDate, formatBakeDay, formatCutoff, openBakeDays } from '@/lib/bake-days';
 import { isBakeDayKitchen } from '@/lib/ordering';
-import { availableSlots, formatSlot } from '@/lib/schedule';
+import { availableSlots, clockRange, formatSlot } from '@/lib/schedule';
 import { newId } from '@/lib/validation';
 import { placeOrder as placeRemoteOrder } from '@/lib/remote/api';
 import { registerForPush } from '@/lib/push';
 import { CHECKOUT_PAYMENT_NOTE, payForOrder } from '@/lib/remote/pay';
 import { supabase } from '@/lib/supabase';
-import { useRestaurant, useServerRefresh, useStore } from '@/state/store';
+import { temptingPhotos } from '@/lib/taste';
+import { useAllRestaurants, useRestaurant, useServerRefresh, useStore } from '@/state/store';
 import { useAccountGate } from '@/lib/use-account-gate';
-import { colors, fonts, radius, spacing } from '@/theme';
-import { Icon } from '@/components/icon';
+import { colors, fonts, gutter, radius, spacing } from '@/theme';
 
 export default function Cart() {
   const { state, dispatch } = useStore();
   const needAccount = useAccountGate();
+  const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroll);
   const restaurant = useRestaurant(state.cart.restaurantId ?? undefined);
+  const kitchens = useAllRestaurants();
   const [when, setWhen] = useState<'asap' | 'later'>('asap');
   const [slot, setSlot] = useState<string | null>(null);
   const [slotSheet, setSlotSheet] = useState(false);
@@ -66,6 +73,7 @@ export default function Cart() {
       <Screen edges={['top']} style={styles.empty}>
         <EmptyState
           art="bag"
+          photos={temptingPhotos(kitchens)}
           title="Your cart is empty"
           body="Find a kitchen you love and add a few dishes."
           action={{ title: 'Browse kitchens', onPress: () => router.navigate('/foodie') }}
@@ -214,68 +222,172 @@ export default function Cart() {
     router.push({ pathname: '/order/[id]', params: { id: orderId, celebrate: '1' } });
   };
 
+  const buttonTitle = drop
+    ? 'Order for the drop'
+    : bakeDayKitchen && bakeDay
+      ? `Order for ${bakeDayDate(bakeDay, now)}`
+      : mode === 'later'
+        ? 'Schedule pickup'
+        : 'Place order';
+  const lead = totals.lines.map((l) => restaurant.menu.find((m) => m.id === l.itemId)?.photoUri).find(Boolean);
+
   return (
-    <Screen edges={['top']}>
-      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + 72 }]}>
-        <View style={{ gap: spacing.xs }}>
-          <Heading>Your order</Heading>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: TAB_BAR_SPACE + 96 }]}>
+        <Ambient uri={lead ?? restaurant.coverUris[0]} height={620} strength={0.5} />
+        <View style={{ gap: 14 }}>
+          <Heading size={36}>Your order</Heading>
           <Pressable
             accessibilityRole="link"
-            onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id } })}>
-            <Text style={styles.kitchen}>from {restaurant.name}</Text>
+            accessibilityLabel={`From ${restaurant.name}. Open kitchen`}
+            onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id } })}
+            style={({ pressed }) => [styles.kitchen, pressed && { opacity: 0.7 }]}>
+            <RestaurantCover restaurant={restaurant} style={styles.kitchenPhoto} monogramSize={20} size="thumb" />
+            <Text style={styles.kitchenName} numberOfLines={1}>
+              {restaurant.name}
+            </Text>
+            <Icon name="chevron-right" size={17} color={colors.textMuted} />
           </Pressable>
         </View>
 
-        <View>
-          {totals.lines.map((line, i) => (
-            <SwipeToRemove
-              key={line.itemId}
-              label={line.name}
-              onRemove={() => dispatch({ type: 'setCartQuantity', itemId: line.itemId, quantity: 0 })}>
-              <View style={[styles.line, i > 0 && styles.lineRule]}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.itemName}>{line.name}</Text>
-                  <Text style={styles.each}>{formatCents(line.priceCents)} each</Text>
+        <View style={{ gap: 10 }}>
+          {totals.lines.map((line) => {
+            const item = restaurant.menu.find((m) => m.id === line.itemId);
+            return (
+              <SwipeToRemove
+                key={line.itemId}
+                label={line.name}
+                onRemove={() => dispatch({ type: 'setCartQuantity', itemId: line.itemId, quantity: 0 })}>
+                <View style={styles.line}>
+                  {item?.photoUri ? (
+                    <Photo uri={item.photoUri} size="thumb" style={styles.linePhoto} />
+                  ) : (
+                    <View style={[styles.linePhoto, styles.lineNoPhoto]}>
+                      <Icon name="silverware-variant" size={22} color={colors.textMuted} />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.itemName} numberOfLines={2}>
+                      {line.name}
+                    </Text>
+                    <Text style={styles.each}>{formatCents(line.priceCents * line.quantity)}</Text>
+                  </View>
+                  <AddControl
+                    name={line.name}
+                    quantity={line.quantity}
+                    size={38}
+                    onAdd={() => dispatch({ type: 'setCartQuantity', itemId: line.itemId, quantity: line.quantity + 1 })}
+                    onChange={(quantity) => dispatch({ type: 'setCartQuantity', itemId: line.itemId, quantity })}
+                  />
                 </View>
-                <View style={styles.stepper}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove one ${line.name}`}
-                    hitSlop={8}
-                    onPress={() =>
-                      dispatch({ type: 'setCartQuantity', itemId: line.itemId, quantity: line.quantity - 1 })
-                    }>
-                    <Icon name="minus" size={18} color={colors.gold} />
-                  </Pressable>
-                  <Text style={styles.qty}>{line.quantity}</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add one ${line.name}`}
-                    hitSlop={8}
-                    onPress={() =>
-                      dispatch({ type: 'setCartQuantity', itemId: line.itemId, quantity: line.quantity + 1 })
-                    }>
-                    <Icon name="plus" size={18} color={colors.gold} />
-                  </Pressable>
-                </View>
-              </View>
-            </SwipeToRemove>
-          ))}
-        </View>
-
-        <View style={styles.pickup}>
-          <Icon name="map-marker-outline" size={20} color={colors.gold} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.pickupTitle}>
-              Pickup in {restaurant.neighborhood || restaurant.city || 'the neighborhood'}
-            </Text>
-            <Text style={styles.pickupBody}>
-              {chefFirst} shares the exact address once your order is accepted.
-            </Text>
-          </View>
+              </SwipeToRemove>
+            );
+          })}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.id } })}
+            hitSlop={6}
+            style={({ pressed }) => [styles.addMore, pressed && { opacity: 0.7 }]}>
+            <Icon name="plus" size={17} color={colors.gold} />
+            <Text style={styles.addMoreText}>Add more from this kitchen</Text>
+          </Pressable>
         </View>
 
         <CartAllergyWarning names={risky} />
+
+        <View style={{ gap: 14 }}>
+          <View style={{ gap: 4 }}>
+            <Heading size={24}>Pickup</Heading>
+            <Text style={styles.sub}>
+              In {restaurant.neighborhood || restaurant.city || 'the neighborhood'}. {chefFirst} shares the exact address
+              once your order is accepted.
+            </Text>
+          </View>
+          {drop ? (
+            <View style={styles.dayRow}>
+              <DateBlock date={drop.pickupStart} now={now} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.dayTitle}>{clockRange(drop.pickupStart, drop.pickupEnd)}</Text>
+                <Text style={styles.sub}>
+                  {drop.title}. {formatDropDeadline(drop, now)}
+                </Text>
+                <Countdown to={drop.closesAt} prefix="Closes in " />
+              </View>
+            </View>
+          ) : bakeDayKitchen ? (
+            bakeDays.length ? (
+              <>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 10, paddingHorizontal: gutter }}
+                  style={{ marginHorizontal: -gutter }}
+                  accessibilityRole="radiogroup">
+                  {bakeDays.map((b) => {
+                    const on = b.pickupStart === bakeDay?.pickupStart;
+                    return (
+                      <Pressable
+                        key={b.pickupStart}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: on }}
+                        accessibilityLabel={`${formatBakeDay(b, now)}. ${formatCutoff(b, now)}`}
+                        onPress={() => {
+                          haptics.tap();
+                          setBakeDayStart(b.pickupStart);
+                        }}
+                        style={({ pressed }) => pressed && { opacity: 0.8 }}>
+                        <DateBlock date={b.pickupStart} now={now} size="lg" tone={on ? 'paper' : 'veil'} />
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+                {bakeDay ? (
+                  <View style={{ gap: 3 }}>
+                    <Text style={styles.dayTitle}>
+                      {bakeDayDate(bakeDay, now)}, any time {clockRange(bakeDay.pickupStart, bakeDay.pickupEnd)}
+                    </Text>
+                    <Text style={styles.sub}>
+                      {formatCutoff(bakeDay, now)}. {chefFirst} bakes in one batch for the day.
+                    </Text>
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <Body muted>No bake days are taking orders right now.</Body>
+            )
+          ) : (
+            <>
+              <View style={styles.segment}>
+                <WhenOption
+                  title="When it’s ready"
+                  detail={open ? `About ${restaurant.prepMinutes} min` : 'Closed right now'}
+                  selected={mode === 'asap'}
+                  disabled={!open}
+                  onPress={() => setWhen('asap')}
+                />
+                <WhenOption
+                  title="Pick a time"
+                  detail={slots.length ? 'Today or tomorrow' : 'No times available'}
+                  selected={mode === 'later'}
+                  disabled={!slots.length}
+                  onPress={() => setWhen('later')}
+                />
+              </View>
+              {mode === 'later' && chosen ? (
+                <PickerField
+                  placeholder="Choose a time"
+                  icon="clock-outline"
+                  value={formatSlot(chosen, now)}
+                  onPress={() => setSlotSheet(true)}
+                  label="Pick up at"
+                />
+              ) : null}
+            </>
+          )}
+        </View>
 
         <TextField
           label="Note for the chef (optional)"
@@ -286,89 +398,12 @@ export default function Cart() {
           maxLength={280}
         />
 
-        {drop ? (
-          <View style={{ gap: spacing.sm }}>
-            <FieldLabel>{drop.title}</FieldLabel>
-            <WhenOption
-              icon="calendar-clock"
-              title={formatDropPickup(drop, now)}
-              detail={formatDropDeadline(drop, now)}
-              closesAt={drop.closesAt}
-              selected
-              disabled={false}
-              onPress={() => {}}
-            />
-            <Text style={styles.tipNote}>This is a drop: everything is made fresh for this pickup window.</Text>
+        <View style={{ gap: 14 }}>
+          <View style={{ gap: 4 }}>
+            <Heading size={24}>Add a tip</Heading>
+            <Text style={styles.sub}>All of it goes to {chefAtEnd}.</Text>
           </View>
-        ) : bakeDayKitchen ? (
-          <View style={{ gap: spacing.sm }}>
-            <FieldLabel>Bake day</FieldLabel>
-            {bakeDays.length ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.dayChips}
-                style={{ marginHorizontal: -spacing.lg }}>
-                {bakeDays.map((b) => {
-                  const on = b.pickupStart === bakeDay?.pickupStart;
-                  return (
-                    <Pressable
-                      key={b.pickupStart}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${formatBakeDay(b, now)}. ${formatCutoff(b, now)}`}
-                      onPress={() => setBakeDayStart(b.pickupStart)}
-                      style={[styles.dayChip, on && styles.dayChipOn]}>
-                      <Text style={[styles.dayChipDate, on && { color: colors.ivory }]}>{bakeDayDate(b, now)}</Text>
-                      <Text style={styles.dayChipTime}>{formatBakeDay(b, now).split(' · ')[1]}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : (
-              <Body muted>No bake days are taking orders right now.</Body>
-            )}
-            <Text style={styles.tipNote}>
-              {bakeDay ? `${formatCutoff(bakeDay, now)}. ` : ''}
-              {chefFirst} bakes in one batch for each bake day. Pick up any time in the window.
-            </Text>
-          </View>
-        ) : (
-          <View style={{ gap: spacing.sm }}>
-            <FieldLabel>Pickup time</FieldLabel>
-            <View style={styles.segment}>
-              <WhenOption
-                icon="lightning-bolt-outline"
-                title="When it’s ready"
-                detail={open ? `About ${restaurant.prepMinutes} min` : 'Closed right now'}
-                selected={mode === 'asap'}
-                disabled={!open}
-                onPress={() => setWhen('asap')}
-              />
-              <WhenOption
-                icon="calendar-clock"
-                title="Pick a time"
-                detail={slots.length ? 'Today or tomorrow' : 'No times available'}
-                selected={mode === 'later'}
-                disabled={!slots.length}
-                onPress={() => setWhen('later')}
-              />
-            </View>
-            {mode === 'later' && chosen ? (
-              <PickerField
-                placeholder="Choose a time"
-                icon="clock-outline"
-                value={formatSlot(chosen, now)}
-                onPress={() => setSlotSheet(true)}
-                label="Pick up at"
-              />
-            ) : null}
-          </View>
-        )}
-
-        <View style={{ gap: spacing.sm }}>
-          <FieldLabel>Tip for {restaurant.chefName}</FieldLabel>
-          <View style={styles.tips}>
+          <View style={styles.tips} accessibilityRole="radiogroup">
             {TIP_RATES.map((rate) => {
               const selected = rate === tipRate;
               return (
@@ -377,21 +412,29 @@ export default function Cart() {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   accessibilityLabel={rate ? `${rate * 100}% tip, ${formatCents(tipFor(totals.subtotalCents, rate))}` : 'No tip'}
-                  onPress={() => setTipRate(rate)}
+                  onPress={() => {
+                    haptics.tap();
+                    setTipRate(rate);
+                  }}
                   style={[styles.tip, selected && styles.tipOn]}>
-                  <Text style={[styles.tipPct, selected && { color: colors.gold }]}>{rate ? `${rate * 100}%` : 'None'}</Text>
-                  {rate ? <Text style={styles.tipAmt}>{formatCents(tipFor(totals.subtotalCents, rate))}</Text> : null}
+                  <Text style={[styles.tipPct, selected && { color: colors.ink }]} maxFontSizeMultiplier={1.2}>
+                    {rate ? `${rate * 100}%` : 'None'}
+                  </Text>
+                  {rate ? (
+                    <Text style={[styles.tipAmt, selected && { color: colors.inkMuted }]} maxFontSizeMultiplier={1.2}>
+                      {formatCents(tipFor(totals.subtotalCents, rate))}
+                    </Text>
+                  ) : null}
                 </Pressable>
               );
             })}
           </View>
-          <Text style={styles.tipNote}>100% of your tip goes to {chefAtEnd}.</Text>
         </View>
 
         {hasCodes ? (
           codeResult?.ok ? (
             <View style={styles.codeApplied}>
-              <Icon name="ticket-percent" size={18} color={colors.success} />
+              <Icon name="ticket-percent" size={20} color={colors.success} />
               <Text style={styles.codeAppliedText}>
                 {codeResult.code.code} · {describeCode(codeResult.code)}
               </Text>
@@ -401,35 +444,36 @@ export default function Cart() {
             </View>
           ) : codeOpen ? (
             <View style={{ gap: spacing.sm }}>
-              <View style={styles.codeRow}>
-                <View style={{ flex: 1 }}>
-                  <TextField
-                    value={codeText}
-                    onChangeText={(t) => {
-                      setCodeText(normalizeCode(t));
-                      setCodeError(null);
-                    }}
-                    placeholder="Discount code"
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    onSubmitEditing={tryCode}
-                    error={codeError}
-                  />
-                </View>
-                <GoldButton title="Apply" variant="outline" fullWidth={false} onPress={tryCode} />
-              </View>
+              <TextField
+                label="Discount code"
+                value={codeText}
+                onChangeText={(t) => {
+                  setCodeText(normalizeCode(t));
+                  setCodeError(null);
+                }}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                onSubmitEditing={tryCode}
+                error={codeError}
+              />
+              <GoldButton title="Apply code" variant="outline" onPress={tryCode} />
               {applied && codeResult && !codeResult.ok ? <Text style={styles.codeErr}>{codeResult.error}</Text> : null}
             </View>
           ) : (
-            <Pressable accessibilityRole="button" onPress={() => setCodeOpen(true)} hitSlop={6}>
-              <Text style={styles.codeLink}>Have a discount code?</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setCodeOpen(true)}
+              hitSlop={6}
+              style={({ pressed }) => [styles.addMore, pressed && { opacity: 0.7 }]}>
+              <Icon name="ticket-percent" size={18} color={colors.gold} />
+              <Text style={styles.addMoreText}>Have a discount code?</Text>
             </Pressable>
           )
         ) : null}
 
         <Ticket
           charges={[
-            { label: 'Subtotal', cents: totals.subtotalCents },
+            { label: 'Food', cents: totals.subtotalCents },
             ...(discount ? [{ label: `Code ${codeResult?.ok ? codeResult.code.code : ''}`, cents: -discount }] : []),
             { label: 'Movement fee', cents: feeCents },
             ...(tip ? [{ label: `Tip for ${chefFirst}`, cents: tip }] : []),
@@ -442,28 +486,24 @@ export default function Cart() {
           }
         />
 
-        <Body muted style={styles.note}>
-          {CHECKOUT_PAYMENT_NOTE}
-        </Body>
-        <Pressable onPress={() => dispatch({ type: 'clearCart' })} style={{ alignSelf: 'center' }} hitSlop={8}>
+        <Text style={styles.note}>{CHECKOUT_PAYMENT_NOTE}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => dispatch({ type: 'clearCart' })}
+          style={{ alignSelf: 'center' }}
+          hitSlop={10}>
           <Text style={styles.clear}>Clear cart</Text>
         </Pressable>
       </ScrollView>
       {/* The order button stays in reach while they pick a day, add a tip or a code. */}
-      <View style={styles.orderBar}>
-        <GoldButton
-          title={
-            drop
-              ? `Order for the drop · ${formatCents(grandTotal)}`
-              : bakeDayKitchen && bakeDay
-                ? `Order for ${bakeDayDate(bakeDay, now)} · ${formatCents(grandTotal)}`
-                : mode === 'later'
-                ? `Schedule pickup · ${formatCents(grandTotal)}`
-                : `Place order · ${formatCents(grandTotal)}`
-          }
-          loading={placing}
-          onPress={() => void placeOrder()}
+      <View pointerEvents="box-none" style={styles.orderBar}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(10,9,8,0)', colors.bg]}
+          locations={[0, 0.55]}
+          style={StyleSheet.absoluteFill}
         />
+        <GoldButton title={`${buttonTitle} · ${formatCents(grandTotal)}`} loading={placing} onPress={() => void placeOrder()} />
       </View>
       <OptionSheet
         visible={slotSheet}
@@ -476,154 +516,89 @@ export default function Cart() {
         }}
         onClose={() => setSlotSheet(false)}
       />
-    </Screen>
+    </View>
   );
 }
 
 function WhenOption({
-  icon,
   title,
   detail,
   selected,
   disabled,
   onPress,
-  closesAt,
 }: {
-  icon: IconName;
   title: string;
   detail: string;
   selected: boolean;
   disabled: boolean;
   onPress: () => void;
-  /** For bake days: a live countdown to when orders close. */
-  closesAt?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
       style={[styles.when, selected && styles.whenOn, disabled && { opacity: 0.45 }]}>
-      <Icon name={icon} size={20} color={selected ? colors.gold : colors.textMuted} />
-      <Text style={[styles.whenTitle, selected && { color: colors.ivory }]}>{title}</Text>
-      <Text style={styles.whenDetail}>{detail}</Text>
-      {closesAt ? <Countdown to={closesAt} prefix="Closes in " style={{ fontSize: 12 }} /> : null}
+      <Text style={[styles.whenTitle, selected && { color: colors.ink }]}>{title}</Text>
+      <Text style={[styles.whenDetail, selected && { color: colors.inkMuted }]}>{detail}</Text>
     </Pressable>
   );
 }
 
-
 const styles = StyleSheet.create({
-  dayChips: { gap: spacing.sm, paddingHorizontal: spacing.lg },
-  dayChip: {
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    gap: 2,
-    minWidth: 112,
+  content: { paddingHorizontal: gutter, gap: 32 },
+  empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  kitchen: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', maxWidth: '100%' },
+  kitchenPhoto: { width: 34, height: 34, borderRadius: 11, overflow: 'hidden' },
+  kitchenName: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.ivory, flexShrink: 1 },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 10,
+    paddingRight: 14,
+    borderRadius: radius.lg,
+    // Solid, so the red Remove button behind it doesn't show through.
+    backgroundColor: '#25201B',
   },
-  dayChipOn: { borderColor: colors.gold, backgroundColor: colors.goldTint },
-  dayChipDate: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
-  dayChipTime: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  // Runs down behind the tab bar, so nothing scrolls through the gap under the button.
+  linePhoto: { width: 72, height: 72, borderRadius: 17 },
+  lineNoPhoto: { backgroundColor: colors.veil, alignItems: 'center', justifyContent: 'center' },
+  itemName: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.3, color: colors.ivory },
+  each: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  addMore: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 },
+  addMoreText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
+  sub: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textMuted },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  dayTitle: { fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.3, color: colors.ivory },
+  segment: { flexDirection: 'row', gap: 10 },
+  when: { flex: 1, gap: 3, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.veil },
+  whenOn: { backgroundColor: colors.paper },
+  whenTitle: { fontFamily: fonts.semibold, fontSize: 15, letterSpacing: -0.2, color: colors.ivory },
+  whenDetail: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
+  tips: { flexDirection: 'row', padding: 4, borderRadius: 24, backgroundColor: colors.veil },
+  tip: { flex: 1, height: 58, alignItems: 'center', justifyContent: 'center', gap: 1, borderRadius: 20 },
+  tipOn: { backgroundColor: colors.paper },
+  tipPct: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.2, color: colors.ivory },
+  tipAmt: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  codeErr: { fontFamily: fonts.medium, fontSize: 14, color: colors.danger },
+  codeApplied: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.veil },
+  codeAppliedText: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory },
+  codeRemove: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textMuted },
+  movement: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 19, color: colors.inkMuted },
+  note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textFaint, textAlign: 'center', marginTop: -spacing.sm },
+  clear: { fontFamily: fonts.semibold, color: colors.textMuted, fontSize: 15 },
+  // Fades the list out behind the button and the floating tab bar.
   orderBar: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: TAB_BAR_SPACE - spacing.lg,
-    backgroundColor: colors.bg,
-  },
-  codeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  codeLink: { fontFamily: fonts.semibold, fontSize: 14, color: colors.gold },
-  codeErr: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
-  codeApplied: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-  },
-  codeAppliedText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.ivory },
-  codeRemove: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
-  empty: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
-  content: { padding: spacing.lg, gap: spacing.lg },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.bg,
-  },
-  kitchen: { fontFamily: fonts.displayItalic, fontSize: 18, color: colors.gold },
-  lineRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  itemName: { fontFamily: fonts.display, fontSize: 19, color: colors.ivory },
-  each: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
-    minHeight: 40,
+    paddingTop: spacing.xl,
+    paddingBottom: TAB_BAR_SPACE - 14,
   },
-  qty: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory, minWidth: 14, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rowText: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
-  totalLabel: { fontFamily: fonts.display, fontSize: 20, color: colors.ivory },
-  totalValue: { fontFamily: fonts.semibold, fontSize: 18, color: colors.gold, fontVariant: ['tabular-nums'] },
-  note: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  segment: { flexDirection: 'row', gap: spacing.sm },
-  tips: { flexDirection: 'row', gap: spacing.sm },
-  tip: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    minHeight: 54,
-    justifyContent: 'center',
-  },
-  tipOn: { borderColor: colors.gold, backgroundColor: colors.goldTint },
-  tipPct: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
-  tipAmt: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
-  tipNote: { fontFamily: fonts.displayItalic, fontSize: 14, color: colors.textMuted },
-  when: {
-    flex: 1,
-    gap: 4,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  whenOn: { borderColor: colors.gold, backgroundColor: colors.goldTint },
-  whenTitle: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
-  whenDetail: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  pickup: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    alignItems: 'flex-start',
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  pickupTitle: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ivory },
-  pickupBody: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted },
-  movement: { fontFamily: fonts.displayItalic, fontSize: 14, lineHeight: 18, color: colors.textMuted, marginTop: spacing.xs },
-  clear: { fontFamily: fonts.medium, color: colors.textMuted, fontSize: 14 },
 });

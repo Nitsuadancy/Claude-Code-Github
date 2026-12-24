@@ -171,6 +171,8 @@ export type Action =
       itemId: string;
       /** Portions still available today; adding stops here. */
       max?: number | null;
+      /** How many to add; 1 by default. */
+      quantity?: number;
       /** Adding from a drop: the cart is for that drop's pickup day. */
       dropId?: string;
     }
@@ -378,8 +380,9 @@ export function reducer(state: AppState, action: Action): AppState {
         state.cart.restaurantId === action.restaurantId && (state.cart.dropId ?? null) === (action.dropId ?? null);
       const lines = sameKitchen ? state.cart.lines : [];
       const existing = lines.find((l) => l.itemId === action.itemId);
-      const max = action.max ?? Infinity;
-      if ((existing?.quantity ?? 0) >= max) return state;
+      const had = existing?.quantity ?? 0;
+      const quantity = Math.min(had + Math.max(1, action.quantity ?? 1), action.max ?? Infinity);
+      if (quantity <= had) return state;
       return {
         ...state,
         cart: {
@@ -387,9 +390,9 @@ export function reducer(state: AppState, action: Action): AppState {
           ...(action.dropId ? { dropId: action.dropId } : {}),
           lines: existing
             ? lines.map((l) =>
-                l.itemId === action.itemId ? { ...l, quantity: l.quantity + 1 } : l,
+                l.itemId === action.itemId ? { ...l, quantity } : l,
               )
-            : [...lines, { itemId: action.itemId, quantity: 1 }],
+            : [...lines, { itemId: action.itemId, quantity }],
         },
       };
     }
