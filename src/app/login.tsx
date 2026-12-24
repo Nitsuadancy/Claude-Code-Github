@@ -154,7 +154,7 @@ export default function Login() {
         <View style={[styles.form, { paddingBottom: insets.bottom + spacing.lg }]}>
           <View style={{ gap: 10 }}>
             <Heading size={38} style={{ letterSpacing: -1.5 }}>
-              {stage === 'code' ? 'Check your messages' : cook ? 'Your kitchen. Your storefront.' : 'What’s your number?'}
+              {stage === 'code' ? 'Check your messages' : cook ? 'Your kitchen.\nYour storefront.' : 'What’s your number?'}
             </Heading>
             <Body muted style={styles.intro}>
               {stage === 'code'

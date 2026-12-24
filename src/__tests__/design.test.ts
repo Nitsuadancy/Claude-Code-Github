@@ -6,7 +6,7 @@ import { dropPhoto } from '@/lib/drops';
 import { separate } from '@/lib/geo';
 import { removeDish, saveDish } from '@/lib/menu';
 import { normalizeMenuItem } from '@/lib/migrate';
-import { clockRange, dayOf } from '@/lib/schedule';
+import { clockRange, dayOf, midSentence } from '@/lib/schedule';
 import { startWith, tasteFeed, temptingPhotos } from '@/lib/taste';
 import { alpha, kitchenTint, mix } from '@/lib/tint';
 import { dishTitle } from '@/lib/typography';
@@ -162,4 +162,10 @@ test('a count in brackets stays with the last word of a dish name', () => {
   expect(dishTitle('Overnight Cinnamon Rolls (6)')).toBe('Overnight Cinnamon Rolls\u00A0(6)');
   expect(dishTitle('Sour Cherry Pie')).toBe('Sour Cherry Pie');
   expect(dishTitle('Tarts (blackberry and lemon)')).toBe('Tarts (blackberry and lemon)');
+});
+
+test('today and tomorrow are lowercase in the middle of a sentence', () => {
+  expect(midSentence('Tomorrow')).toBe('tomorrow');
+  expect(midSentence('Today, 3:00 PM')).toBe('today, 3:00 PM');
+  expect(midSentence('Sat, Nov 14')).toBe('Sat, Nov 14');
 });

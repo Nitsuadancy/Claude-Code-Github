@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { countdownParts } from '@/lib/countdown';
 import { dropPhoto, formatDropPickup, formatDropPickupShort } from '@/lib/drops';
 import { useNow } from '@/lib/use-now';
+import { midSentence } from '@/lib/schedule';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Drop, Restaurant } from '@/types';
 
@@ -79,7 +80,7 @@ export function DropCard({
           {drop.title}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {open ? `Pickup ${formatDropPickupShort(drop, now)}` : 'Orders closed'}
+          {open ? `Pickup ${midSentence(formatDropPickupShort(drop, now))}` : 'Orders closed'}
         </Text>
       </View>
     </PressableScale>

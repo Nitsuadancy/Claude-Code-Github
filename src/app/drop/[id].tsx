@@ -16,7 +16,7 @@ import { accentColor } from '@/data/accents';
 import { dropItems, dropPhoto, findDrop, formatDropDeadline, formatDropPickupShort } from '@/lib/drops';
 import { formatCents } from '@/lib/money';
 import { computeCartTotals } from '@/lib/pricing';
-import { clockRange } from '@/lib/schedule';
+import { clockRange, midSentence } from '@/lib/schedule';
 import { alpha, kitchenTint } from '@/lib/tint';
 import { useRestaurant, useStore, useViewer } from '@/state/store';
 import { useAddToCart } from '@/state/use-add-to-cart';
@@ -164,7 +164,7 @@ export default function DropScreen() {
           <CartBar
             count={totals.itemCount}
             totalCents={totals.subtotalCents}
-            kitchen={`Pickup ${formatDropPickupShort(drop, now)}`}
+            kitchen={`Pickup ${midSentence(formatDropPickupShort(drop, now))}`}
             onPress={() => router.navigate('/foodie/cart')}
           />
         </View>

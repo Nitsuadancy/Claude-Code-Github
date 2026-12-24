@@ -41,6 +41,7 @@ import { pageStrength } from '@/lib/setup';
 import { shareKitchen } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { newId } from '@/lib/validation';
+import { midSentence } from '@/lib/schedule';
 import { storedKitchen } from '@/state/reducer';
 import { useMyRestaurant, useReviews, useStore } from '@/state/store';
 import { colors, fonts, gutter, radius } from '@/theme';
@@ -154,7 +155,7 @@ export default function ChefDashboard() {
                   if (count > 0) {
                     notify(
                       'You have orders for that day',
-                      `${count} ${count === 1 ? 'customer has' : 'customers have'} already ordered for ${bakeDayDate(day, now)}. Bake for them, or decline their orders below before skipping.`,
+                      `${count} ${count === 1 ? 'customer has' : 'customers have'} already ordered for ${midSentence(bakeDayDate(day, now))}. Bake for them, or decline their orders below before skipping.`,
                     );
                     return;
                   }

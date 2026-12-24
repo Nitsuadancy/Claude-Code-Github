@@ -42,11 +42,16 @@ export function formatSlot(iso: string, now: Date): string {
   return `${dayLabel(iso, now)}, ${time}`;
 }
 
+/** "Today" and "Tomorrow" are lowercase mid-sentence ("Bake day tomorrow"); weekday names keep their capital. */
+export function midSentence(label: string): string {
+  return label.replace(/^(Today|Tomorrow)\b/, (day) => day.toLowerCase());
+}
+
 /** "Pickup Sat, 9:00 AM – 12:00 PM" for a window, or "Pickup Today, 6:30 PM" for a set time. */
 export function formatPickup(scheduledFor: string, pickupBy: string | undefined, now: Date): string {
-  if (!pickupBy) return `Pickup ${formatSlot(scheduledFor, now)}`;
+  if (!pickupBy) return `Pickup ${midSentence(formatSlot(scheduledFor, now))}`;
   const end = new Date(pickupBy).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `Pickup ${formatSlot(scheduledFor, now)} – ${end}`;
+  return `Pickup ${midSentence(formatSlot(scheduledFor, now))} – ${end}`;
 }
 
 /** "8–11 AM" or "10 AM–2 PM" for a pickup window. */

@@ -47,7 +47,7 @@ import { isBakeDayKitchen } from '@/lib/ordering';
 import { photoSource } from '@/lib/photo';
 import { computeCartTotals } from '@/lib/pricing';
 import { relativeDay } from '@/lib/reviews';
-import { availableSlots, clockRange, dayLabel, formatSlot } from '@/lib/schedule';
+import { availableSlots, clockRange, dayLabel, formatSlot, midSentence } from '@/lib/schedule';
 import { shareKitchen } from '@/lib/share';
 import { alpha, kitchenTint } from '@/lib/tint';
 import { useAccountGate } from '@/lib/use-account-gate';
@@ -302,7 +302,7 @@ export default function RestaurantDetail() {
                   text={(() => {
                     const later = upcomingBakeDays(restaurant, now)[0];
                     return later
-                      ? `Orders for ${formatBakeDay(later, now)} have closed. Check back for the next bake day.`
+                      ? `Orders for ${midSentence(formatBakeDay(later, now))} have closed. Check back for the next bake day.`
                       : 'No bake days coming up right now. Check back soon.';
                   })()}
                 />
@@ -519,7 +519,7 @@ export default function RestaurantDetail() {
           <CartBar
             count={totals.itemCount}
             totalCents={totals.subtotalCents}
-            kitchen={bakeDayKitchen && nextBake ? `For ${formatBakeDay(nextBake, now).split(' · ')[0]}` : `Ready in ~${restaurant.prepMinutes} min`}
+            kitchen={bakeDayKitchen && nextBake ? `For ${midSentence(formatBakeDay(nextBake, now).split(' · ')[0]!)}` : `Ready in ~${restaurant.prepMinutes} min`}
             onPress={() => router.navigate('/foodie/cart')}
           />
         </View>

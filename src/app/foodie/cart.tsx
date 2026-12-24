@@ -36,7 +36,7 @@ import { applyCode, describeCode, normalizeCode } from '@/lib/discounts';
 import { computeCartTotals, kitchenFee, kitchenFeeRate, movementFee, MOVEMENT_FEE_TERMS, TIP_RATES, tipFor } from '@/lib/pricing';
 import { bakeDayDate, formatBakeDay, formatCutoff, openBakeDays } from '@/lib/bake-days';
 import { isBakeDayKitchen } from '@/lib/ordering';
-import { availableSlots, clockRange, formatSlot } from '@/lib/schedule';
+import { availableSlots, clockRange, formatSlot, midSentence } from '@/lib/schedule';
 import { newId } from '@/lib/validation';
 import { placeOrder as placeRemoteOrder } from '@/lib/remote/api';
 import { registerForPush } from '@/lib/push';
@@ -226,7 +226,7 @@ export default function Cart() {
   const buttonTitle = drop
     ? 'Order for the drop'
     : bakeDayKitchen && bakeDay
-      ? `Order for ${bakeDayDate(bakeDay, now)}`
+      ? `Order for ${midSentence(bakeDayDate(bakeDay, now))}`
       : mode === 'later'
         ? 'Schedule pickup'
         : 'Place order';

@@ -1,6 +1,7 @@
 import type { KitchenAlert, Restaurant } from '@/types';
 
 import { openBakeDays, bakeDayDate } from './bake-days';
+import { midSentence } from './schedule';
 
 /**
  * Alerts: a Pro kitchen tells everyone who saved it that something is ready
@@ -52,7 +53,7 @@ export function followedAlerts(alerts: KitchenAlert[], savedIds: string[], now: 
 export function alertSuggestions(r: Pick<Restaurant, 'bakeDays' | 'skippedBakeDays' | 'menu' | 'signatureItemId'>, now: Date): string[] {
   const out: string[] = [];
   const next = openBakeDays(r, now)[0];
-  if (next) out.push(`Orders are open for ${bakeDayDate(next, now)}’s bake day. Get yours in before they’re gone.`);
+  if (next) out.push(`Orders are open for ${midSentence(bakeDayDate(next, now))}’s bake day. Get yours in before they’re gone.`);
   const signature = r.menu.find((m) => m.id === r.signatureItemId && m.available);
   if (signature) out.push(`${signature.name} is back this week.`);
   out.push('Fresh batch just came out of the oven. Order now for pickup today.');

@@ -7,6 +7,7 @@ import {
   formatBakeDay,
   formatCutoff,
 } from '@/lib/bake-days';
+import { midSentence } from '@/lib/schedule';
 import { colors, fonts, radius } from '@/theme';
 
 import { DateBlock } from './date-block';
@@ -40,7 +41,7 @@ export function BakeDayCard({
     : !status
       ? 'No bake days coming up'
       : status.phase === 'open'
-        ? `Taking orders for ${bakeDayDate(status.day, now)}`
+        ? `Taking orders for ${midSentence(bakeDayDate(status.day, now))}`
         : status.phase === 'baking'
           ? 'Orders closed. Time to bake!'
           : 'Pickup is on';
