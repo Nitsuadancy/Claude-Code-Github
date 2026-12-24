@@ -3,7 +3,7 @@ import { Linking, Text, View } from 'react-native';
 import { AdminCard, AdminState, adminStyles } from '@/components/admin-ui';
 import { FormScreen } from '@/components/form-screen';
 import { usePullToRefresh } from '@/components/pull-to-refresh';
-import { Body, GoldButton } from '@/components/ui';
+import { GoldButton } from '@/components/ui';
 import { confirmAction, notify } from '@/lib/alert';
 import { isOverdue, issueLabel, waitingFor } from '@/lib/admin';
 import { formatCents } from '@/lib/money';
@@ -28,11 +28,10 @@ export default function HelpRequests() {
     });
 
   return (
-    <FormScreen title="Help requests" refreshControl={refresh}>
-      <Body muted>
-        Text or call the customer, sort it out with the kitchen if needed, and refund in Stripe when it’s Manna’s call.
-        Then mark it handled.
-      </Body>
+    <FormScreen
+      title="Help requests"
+      intro="Text or call the customer, sort it out with the kitchen if needed, and refund in Stripe when it’s Manna’s call. Then mark it handled."
+      refreshControl={refresh}>
       <AdminState loading={loading} error={error} empty={!!data && data.length === 0} emptyText="No one needs help right now." />
       {(data ?? []).map((h) => {
         const late = isOverdue(h.createdAt, now);
@@ -44,7 +43,7 @@ export default function HelpRequests() {
             <Text style={adminStyles.title}>{issueLabel(h.kind)}</Text>
             {h.note ? <Text style={adminStyles.quote}>“{h.note}”</Text> : null}
             <Text style={adminStyles.meta}>
-              {h.customerName} · {h.kitchenName} · {formatCents(h.totalCents)} · order {h.orderStatus.replace('_', ' ')}
+              {h.customerName}, from {h.kitchenName}. {formatCents(h.totalCents)}, order {h.orderStatus.replace('_', ' ')}.
             </Text>
             <View style={adminStyles.actions}>
               {h.customerPhone ? (

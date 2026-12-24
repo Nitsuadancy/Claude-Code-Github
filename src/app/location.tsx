@@ -64,7 +64,7 @@ export default function Location() {
           ? 'Your ZIP code is all we need to show you home kitchens nearby.'
           : 'Pickup is local, so we show kitchens within about 25 miles of your ZIP code.'
       }
-      ambient={found[0]?.r.coverUris[0] ?? 'demo:cinnamon-rolls'}
+      ambient={found[0]?.r.coverUris[0] ?? 'demo:cherry-pie'}
       contentStyle={{ gap: 26 }}
       onBack={firstVisit ? () => (router.canGoBack() ? router.back() : resetTo('/welcome')) : undefined}
       footer={<GoldButton title="Show kitchens near me" disabled={!place} onPress={save} />}>

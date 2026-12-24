@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { DateStrip, FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
-import { Body, Chip, FieldLabel, GoldButton, TextField } from '@/components/ui';
+import { Paper } from '@/components/material';
+import { RestaurantCover } from '@/components/restaurant-card';
+import { Body, Chip, GoldButton, TextField, webNoOutline } from '@/components/ui';
 import {
   acceptsCustomOrders,
   checkRequest,
   CUSTOM_DETAILS_MAX,
-  formatNeededBy,
   MIN_LEAD_DAYS,
   OCCASIONS,
   type RequestDraft,
@@ -79,72 +81,92 @@ export default function NewCustomRequest() {
     router.replace({ pathname: '/custom/[id]', params: { id } });
   };
 
+  const cook = restaurant.chefName.replace(/\.$/, '');
   return (
     <FormScreen
-      title="Custom order"
+      title="Made just for you"
+      intro={`Tell ${cook} what you have in mind. They’ll reply with a price and a pickup time, and nothing is charged until you accept.`}
+      ambient={restaurant.coverUris[0]}
       footer={
         <View style={{ gap: spacing.sm }}>
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <GoldButton title={`Send to ${restaurant.chefName.replace(/\.$/, '')}`} onPress={send} />
+          <GoldButton title={`Send to ${cook}`} onPress={send} />
         </View>
       }>
-      <Body muted>
-        Tell {restaurant.chefName} what you have in mind. They’ll send a price and a pickup time, and you decide whether to
-        order. Nothing is charged until you accept.
-      </Body>
+      <FormSection title="What’s it for?">
+        <View style={styles.chips}>
+          {OCCASIONS.map((o) => (
+            <Chip key={o} label={o} selected={draft.occasion === o} onPress={() => set({ occasion: o })} />
+          ))}
+        </View>
+      </FormSection>
 
-      <FieldLabel>What’s it for?</FieldLabel>
-      <View style={styles.chips}>
-        {OCCASIONS.map((o) => (
-          <Chip key={o} label={o} selected={draft.occasion === o} onPress={() => set({ occasion: o })} />
-        ))}
-      </View>
-
-      <TextField
-        label="What would you like?"
-        value={draft.details}
-        onChangeText={(details) => set({ details: details.slice(0, CUSTOM_DETAILS_MAX) })}
-        placeholder="A two-layer chocolate cake with strawberry filling, “Happy 7th, Maya” on top. One guest is allergic to nuts."
-        multiline
-        maxLength={CUSTOM_DETAILS_MAX}
+      <Paper
+        sections={[
+          <View key="to" style={styles.to}>
+            <RestaurantCover restaurant={restaurant} style={styles.thumb} monogramSize={26} size="thumb" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.toLabel}>A note to</Text>
+              <Text style={styles.toName} numberOfLines={1}>
+                {restaurant.chefName}
+              </Text>
+            </View>
+          </View>,
+          <View key="note" style={{ gap: 6 }}>
+            <TextInput
+              accessibilityLabel="What would you like?"
+              value={draft.details}
+              onChangeText={(details) => set({ details: details.slice(0, CUSTOM_DETAILS_MAX) })}
+              placeholder="A two-layer chocolate cake with strawberry filling, “Happy 7th, Maya” on top. One guest is allergic to nuts."
+              placeholderTextColor="rgba(28,23,18,0.42)"
+              selectionColor={colors.inkGold}
+              cursorColor={colors.inkGold}
+              multiline
+              maxLength={CUSTOM_DETAILS_MAX}
+              style={[styles.note, webNoOutline]}
+            />
+            <Text style={styles.count}>
+              {draft.details.length}/{CUSTOM_DETAILS_MAX}
+            </Text>
+          </View>,
+        ]}
       />
 
       <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label="How many people?"
-            value={draft.servings}
-            onChangeText={(t) => set({ servings: digitsOnly(t).slice(0, 3) })}
-            keyboardType="number-pad"
-            placeholder="20"
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label="Budget (optional)"
-            value={draft.budget}
-            onChangeText={(budget) => set({ budget })}
-            keyboardType="decimal-pad"
-            placeholder="$80"
-          />
-        </View>
+        <TextField
+          containerStyle={{ flex: 1 }}
+          label="How many people?"
+          value={draft.servings}
+          onChangeText={(t) => set({ servings: digitsOnly(t).slice(0, 3) })}
+          keyboardType="number-pad"
+          placeholder="20"
+        />
+        <TextField
+          containerStyle={{ flex: 1 }}
+          label="Budget (optional)"
+          value={draft.budget}
+          onChangeText={(budget) => set({ budget })}
+          keyboardType="decimal-pad"
+          placeholder="$80"
+        />
       </View>
 
-      <FieldLabel>When do you need it?</FieldLabel>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dates}>
-        {dates.slice(0, 28).map((d) => (
-          <Chip key={d} label={formatNeededBy(d)} selected={draft.neededBy === d} onPress={() => set({ neededBy: d })} />
-        ))}
-      </ScrollView>
-      <Text style={styles.hint}>Kitchens need at least {MIN_LEAD_DAYS} days to plan and shop.</Text>
+      <FormSection title="When do you need it?" note={`At least ${MIN_LEAD_DAYS} days ahead, so ${cook} can plan and shop.`}>
+        <DateStrip dates={dates} value={draft.neededBy} onChange={(neededBy) => set({ neededBy })} now={now} />
+      </FormSection>
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger, textAlign: 'center' },
+  error: { fontFamily: fonts.medium, fontSize: 15, color: colors.danger, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  row: { flexDirection: 'row', gap: spacing.md },
-  dates: { gap: spacing.sm, paddingRight: spacing.lg },
-  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textFaint },
+  row: { flexDirection: 'row', gap: 12 },
+  // The note is written on paper, so everything in it is ink.
+  to: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  thumb: { width: 50, height: 50, borderRadius: 15, overflow: 'hidden' },
+  toLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.inkMuted },
+  toName: { fontFamily: fonts.display, fontSize: 21, letterSpacing: -0.7, color: colors.ink },
+  note: { minHeight: 136, padding: 0, fontFamily: fonts.medium, fontSize: 18, lineHeight: 27, letterSpacing: -0.2, color: colors.ink, textAlignVertical: 'top' },
+  count: { fontFamily: fonts.medium, fontSize: 13, color: colors.inkMuted, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

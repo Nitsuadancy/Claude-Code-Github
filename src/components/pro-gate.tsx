@@ -23,12 +23,13 @@ export function ProLocked({ title, icon, pitch }: { title: string; icon: IconNam
   return (
     <FormScreen title={title} footer={<GoldButton title="See Manna Pro" chevron onPress={() => router.push('/chef/pro')} />}>
       <View style={styles.locked}>
-        <Rays size={460} opacity={0.5} style={{ top: -170 }} />
+        {/* The rays burst from behind the icon and stop short of the words. */}
+        <Rays size={340} opacity={0.6} style={{ top: -96 }} />
         <View style={styles.icon}>
           <Icon name={icon} size={34} color={colors.onGold} />
         </View>
-        <View style={{ gap: 8 }}>
-          <Heading size={28}>Part of Manna Pro</Heading>
+        <View style={{ gap: 10 }}>
+          <Heading size={30}>Part of Manna Pro</Heading>
           <Text style={styles.pitch}>{pitch}</Text>
         </View>
       </View>
@@ -37,7 +38,7 @@ export function ProLocked({ title, icon, pitch }: { title: string; icon: IconNam
 }
 
 const styles = StyleSheet.create({
-  locked: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#2A1D0E', padding: 26, paddingTop: 34, gap: 90 },
-  icon: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  locked: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#2A1D0E', padding: 26, paddingTop: 36, gap: 82 },
+  icon: { alignSelf: 'center', width: 76, height: 76, borderRadius: 24, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   pitch: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: 'rgba(247,244,238,0.82)' },
 });

@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 
 import { SAMPLE_RESTAURANTS } from '@/data/sample-restaurants';
 import { countdownParts } from '@/lib/countdown';
+import { dropPhoto } from '@/lib/drops';
 import { separate } from '@/lib/geo';
 import { removeDish, saveDish } from '@/lib/menu';
 import { normalizeMenuItem } from '@/lib/migrate';
@@ -142,5 +143,16 @@ describe('dayOf', () => {
   test('lands on the same calendar day in the phone’s own time zone', () => {
     const d = new Date(dayOf('2026-11-25'));
     expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 10, 25]);
+  });
+});
+
+describe('drop photo', () => {
+  const susie = SAMPLE_RESTAURANTS.find((r) => r.id === 'sample_susies_sweets')!;
+  const [drop] = susie.drops!;
+
+  test('shows a dish made just for the drop, then any of its dishes, then the cover', () => {
+    expect(dropPhoto(susie, drop)).toBe(susie.menu.find((m) => m.dropOnly)!.photoUri);
+    expect(dropPhoto(susie, { ...drop, itemIds: ['ss_pound_cake'] })).toBe('demo:pound-cake');
+    expect(dropPhoto({ ...susie, menu: [] }, drop)).toBe(susie.coverUris[0]);
   });
 });

@@ -13,7 +13,8 @@ import { Glass } from '@/components/material';
 import { CouldNotLoad } from '@/components/could-not-load';
 import { NoKitchensNearby } from '@/components/no-kitchens-nearby';
 import { HomeSkeleton } from '@/components/skeleton';
-import { nearbyKitchens, userPlace } from '@/lib/location';
+import { distanceMiles, NEARBY_MILES, nearbyKitchens, userPlace } from '@/lib/location';
+import { lookupZip } from '@/lib/zips';
 import { DropCard } from '@/components/drop-card';
 import { openDrops } from '@/lib/drops';
 import { featuredKitchens, hasPro } from '@/lib/pro';
@@ -73,6 +74,9 @@ function dateline(now: Date): string {
   });
 }
 
+/** Where Manna starts, offered as a look around to people elsewhere. */
+const ORLANDO_ZIP = '32804';
+
 export default function FoodieHome() {
   const { state, dispatch } = useStore();
   const needAccount = useAccountGate();
@@ -87,6 +91,8 @@ export default function FoodieHome() {
     return everywhere.filter((r) => near.has(r.id));
   }, [everywhere, here]);
   const kitchenLoad = useKitchenLoad();
+  const orlando = lookupZip(ORLANDO_ZIP);
+  const inOrlando = !!orlando && distanceMiles(here, orlando) <= NEARBY_MILES;
   const noneNearby = !restaurants.some((r) => r.status === 'live');
   const { width, height: screenHeight } = useWindowDimensions();
   const [heroX] = useState(() => new Animated.Value(0));
@@ -273,11 +279,10 @@ export default function FoodieHome() {
             if (!user?.zip || needAccount('Sign in so we can tell you when kitchens open near you')) return;
             dispatch({ type: 'joinAreaWaitlist', zip: user.zip, at: new Date().toISOString() });
           }}
-          onSeeOrlando={() =>
-            dispatch({
-              type: 'updateProfile',
-              changes: { zip: '32804', neighborhood: DEFAULT_NEIGHBORHOOD },
-            })
+          onSeeOrlando={
+            inOrlando
+              ? undefined
+              : () => dispatch({ type: 'updateProfile', changes: { zip: ORLANDO_ZIP, neighborhood: DEFAULT_NEIGHBORHOOD } })
           }
         />
       )}

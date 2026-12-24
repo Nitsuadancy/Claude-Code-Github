@@ -206,7 +206,7 @@ function HeroCard({
                 <Text style={styles.dishLabel} maxFontSizeMultiplier={1.2}>
                   Known for
                 </Text>
-                <Text style={styles.dishName} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+                <Text style={styles.dishName} maxFontSizeMultiplier={1.2} numberOfLines={2}>
                   {signature.name}
                 </Text>
               </View>

@@ -23,7 +23,7 @@ const NOW = new Date('2026-11-07T10:40:00-05:00'); // A Saturday morning, when m
   await page.evaluate(() => {
     localStorage.setItem('manna/state/v1', JSON.stringify({
       hasSeenWelcome: true, hasSeenCoachMarks: true, pendingRole: 'foodie',
-      user: { id: 'cust', name: 'Maya Brooks', email: 'maya@example.com', phone: '+14075550111', role: 'foodie', neighborhood: 'College Park', dietary: [], avoidAllergens: [] },
+      user: { id: 'cust', name: 'Maya Brooks', email: 'maya@example.com', phone: '+14075550111', role: 'foodie', neighborhood: 'College Park', zip: '32804', dietary: [], avoidAllergens: [] },
       restaurants: [], cart: { restaurantId: null, lines: [] }, orders: [], favoriteRestaurantIds: ['sample_susies_sweets'], reviews: [],
       activitySeenAt: null, recentSearches: [], dietNudgeDismissed: true, growerApplication: null, reportedReviewIds: [],
     }));

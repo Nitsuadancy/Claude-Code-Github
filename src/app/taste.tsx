@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { Pop, SpringIn } from '@/components/motion';
 import { Photo } from '@/components/photo';
+import { TextShade } from '@/components/text-shade';
 import { Screen } from '@/components/ui';
 import { hasPro } from '@/lib/pro';
 import { allergenSentence } from '@/lib/dietary';
@@ -72,13 +73,8 @@ export default function Taste() {
           colors={['rgba(10,9,7,0.55)', 'transparent']}
           style={[styles.topShade, { height: insets.top + 110 }]}
         />
-        <LinearGradient
-          pointerEvents="none"
-          colors={['transparent', 'rgba(10,9,7,0.72)', colors.bg]}
-          locations={[0, 0.45, 1]}
-          style={styles.bottomShade}
-        />
         <View style={[styles.info, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <TextShade />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Open ${restaurant.name}`}
@@ -226,7 +222,6 @@ export default function Taste() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0 },
-  bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' },
   info: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, gap: spacing.sm },
   kitchenRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%' },
   kitchen: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ivory, flexShrink: 1 },

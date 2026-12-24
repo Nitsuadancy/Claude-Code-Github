@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { DateBlock } from '@/components/date-block';
-import { FormSection } from '@/components/form-bits';
+import { DateStrip, FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
 import { CheckMark, OptionSheet } from '@/components/option-sheet';
 import { Photo } from '@/components/photo';
@@ -23,15 +22,12 @@ import {
 import * as haptics from '@/lib/haptics';
 import { formatTime, TIME_SLOTS } from '@/lib/hours';
 import { formatCents } from '@/lib/money';
-import { dayOf } from '@/lib/schedule';
 import { newId } from '@/lib/validation';
 import { useStore } from '@/state/store';
-import { colors, fonts, gutter, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 import type { Drop, Restaurant } from '@/types';
 
 const TIME_OPTIONS = TIME_SLOTS.map((t) => ({ value: t, label: formatTime(t) }));
-/** A date block and the gap after it. */
-const DATE_STEP = 58 + 9;
 const CLOSE_OPTIONS = [1, 2, 3] as const;
 
 export default function DropEditor() {
@@ -68,7 +64,6 @@ function Editor({ restaurant, existing }: { restaurant: Restaurant; existing?: D
   const [draft, setDraft] = useState<DropDraft>(() => (existing ? draftFromDrop(existing) : newDraft(now)));
   const [sheet, setSheet] = useState<'start' | 'end' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const dateRow = useRef<ScrollViewInstance>(null);
   const set = (changes: Partial<DropDraft>) => {
     setDraft((d) => ({ ...d, ...changes }));
     setError(null);
@@ -222,27 +217,7 @@ function Editor({ restaurant, existing }: { restaurant: Restaurant; existing?: D
                 )}, so you know how much to bake.`
               : undefined
           }>
-          <ScrollView
-            ref={dateRow}
-            horizontal
-            onLayout={() => dateRow.current?.scrollTo({ x: Math.max(dates.indexOf(draft.date) - 1, 0) * DATE_STEP, animated: false })}
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -gutter }}
-            contentContainerStyle={styles.dates}>
-            {dates.map((d) => {
-              const on = draft.date === d;
-              return (
-                <Pressable
-                  key={d}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => set({ date: d })}
-                  style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                  <DateBlock date={dayOf(d)} now={now} tone={on ? 'paper' : 'veil'} />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <DateStrip dates={dates} value={draft.date} onChange={(date) => set({ date })} now={now} />
           <View style={styles.times}>
             <PickerField
               containerStyle={{ flex: 1 }}
@@ -308,7 +283,6 @@ const styles = StyleSheet.create({
   photo: { width: 64, height: 64, borderRadius: 19, backgroundColor: colors.veil },
   itemName: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3, color: colors.textMuted },
   itemMeta: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
-  dates: { gap: 9, paddingHorizontal: gutter },
   times: { flexDirection: 'row', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
 });

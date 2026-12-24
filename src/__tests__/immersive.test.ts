@@ -70,7 +70,7 @@ describe('oven updates', () => {
 
   it('keeps a photo-only pinned update visible for its week', () => {
     const now = new Date(at(16));
-    expect(visibleUpdate({ text: '', postedAt: at(12), photoUri: 'demo:brownies' }, now)).not.toBeNull();
+    expect(visibleUpdate({ text: '', postedAt: at(12), photoUri: 'demo:midnight-cake' }, now)).not.toBeNull();
     expect(visibleUpdate({ text: ' ', postedAt: at(12) }, now)).toBeNull();
   });
 });

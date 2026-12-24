@@ -142,15 +142,6 @@ export function SectionHeader({
   );
 }
 
-/** Smaller title used inside forms. */
-export function SectionTitle({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return (
-    <Heading size={20} style={[{ marginTop: spacing.md }, style]}>
-      {children}
-    </Heading>
-  );
-}
-
 /* ---------- Layout ---------- */
 
 export function Screen({
@@ -496,7 +487,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
-  buttonText: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.1 },
+  buttonText: { flexShrink: 1, textAlign: 'center', fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.1 },
   circleButton: { alignItems: 'center', justifyContent: 'center' },
   dot: {
     position: 'absolute',

@@ -45,11 +45,11 @@ describe('order again', () => {
   });
 
   it('rebuilds the cart within today’s limits and reports what’s missing', () => {
-    const kitchen = SAMPLE_RESTAURANTS.find((r) => r.id === 'sample_susies_sweets')!; // cobbler limit 6
+    const kitchen = SAMPLE_RESTAURANTS.find((r) => r.id === 'sample_susies_sweets')!; // cherry pie limit 6
     const past = order({
       restaurantId: kitchen.id,
       lines: [
-        { itemId: 'ss_peach_cobbler', name: 'Peach Cobbler', priceCents: 1599, quantity: 4 },
+        { itemId: 'ss_cherry_pie', name: 'Sour Cherry Pie', priceCents: 2600, quantity: 4 },
         { itemId: 'ss_pound_cake', name: 'Earl Grey Pound Cake', priceCents: 1800, quantity: 2 },
         { itemId: 'gone', name: 'Old special', priceCents: 500, quantity: 1 },
       ],
@@ -59,15 +59,15 @@ describe('order again', () => {
       restaurantId: kitchen.id,
       customerId: 'x',
       status: 'accepted',
-      lines: [{ itemId: 'ss_peach_cobbler', name: 'Peach Cobbler', priceCents: 1599, quantity: 3 }],
+      lines: [{ itemId: 'ss_cherry_pie', name: 'Sour Cherry Pie', priceCents: 2600, quantity: 3 }],
       createdAt: at(5, 9),
     });
     const result = buildReorder(past, kitchen, [past, soldToday], new Date(2026, 10, 5, 15));
     expect(result.lines).toEqual([
-      { itemId: 'ss_peach_cobbler', quantity: 3 },
+      { itemId: 'ss_cherry_pie', quantity: 3 },
       { itemId: 'ss_pound_cake', quantity: 2 },
     ]);
-    expect(result.missing).toEqual(['Peach Cobbler', 'Old special']);
+    expect(result.missing).toEqual(['Sour Cherry Pie', 'Old special']);
   });
 });
 
@@ -76,7 +76,7 @@ describe('dish search', () => {
     const results = searchDishes(SAMPLE_RESTAURANTS, 'coconut');
     expect(results[0].item.name).toBe('Coconut Drops (8)');
     expect(results.some((r) => r.item.name === 'Gizzada (6)')).toBe(true);
-    expect(results.some((r) => r.item.name === 'Peach Cobbler')).toBe(false);
+    expect(results.some((r) => r.item.name === 'Sour Cherry Pie')).toBe(false);
   });
 
   it('ignores one-letter queries and draft kitchens', () => {

@@ -27,41 +27,44 @@ export function OrderAgainCard({
   wide?: boolean;
 }) {
   const summary = order.lines.map((l) => `${l.quantity} × ${l.name}`).join(', ');
+  const [first] = order.lines;
+  const more = order.lines.length - 1;
   // Show the dish they had, when the kitchen still has a photo of it.
   const had = order.lines.map((l) => restaurant.menu.find((m) => m.id === l.itemId || m.name === l.name)?.photoUri).find(Boolean);
   // Opening the kitchen and reordering are sibling buttons, never nested.
   return (
-    <View style={[styles.again, wide && { width: '100%' }]}>
-      {/* The wrapper gives the pressable a width to shrink into, so "Reorder" stays inside the card. */}
-      <View style={styles.againMainWrap}>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel={`${restaurant.name}. Last time: ${summary}`}
-          onPress={onOpen}
-          style={styles.againMain}>
+    <View style={wide ? { width: '100%' } : { width: 236 }}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`${restaurant.name}. Last time: ${summary}`}
+        onPress={onOpen}
+        style={{ gap: 12 }}>
+        <View style={[styles.againPhoto, wide && { aspectRatio: 2 }]}>
           {had ? (
-            <Photo uri={had} size="thumb" style={styles.againCover} />
+            <Photo uri={had} size="card" style={StyleSheet.absoluteFill} />
           ) : (
-            <RestaurantCover restaurant={restaurant} style={styles.againCover} monogramSize={34} size="thumb" />
+            <RestaurantCover restaurant={restaurant} style={StyleSheet.absoluteFill} monogramSize={48} />
           )}
-          <View style={{ flex: 1, gap: 2 }}>
+        </View>
+        <View style={{ gap: 2 }}>
+          <View style={styles.againTop}>
             <Text style={styles.againName} numberOfLines={1}>
-              {restaurant.name}
+              {first ? first.name : restaurant.name}
             </Text>
-            <Text style={styles.againSummary} numberOfLines={1}>
-              {summary}
-            </Text>
-            <Text style={styles.againDate}>{formatMonthDay(order.createdAt)}</Text>
+            {more > 0 ? <Text style={styles.againMore}>+{more}</Text> : null}
           </View>
-        </PressableScale>
-      </View>
+          <Text style={styles.againKitchen} numberOfLines={1}>
+            {restaurant.name}, {formatMonthDay(order.createdAt)}
+          </Text>
+        </View>
+      </PressableScale>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Reorder from ${restaurant.name}`}
         onPress={onReorder}
         hitSlop={6}
-        style={({ pressed }) => [styles.reorder, pressed && { opacity: 0.7 }]}>
-        <Icon name="replay" size={14} color={colors.ink} />
+        style={({ pressed }) => [styles.reorder, pressed && { opacity: 0.8 }]}>
+        <Icon name="replay" size={16} color={colors.ink} />
         <Text style={styles.reorderText} maxFontSizeMultiplier={1.2}>
           Reorder
         </Text>
@@ -182,34 +185,25 @@ const styles = StyleSheet.create({
   tileName: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: colors.ivory },
   tilePrice: { fontFamily: fonts.semibold, fontSize: 13, color: colors.goldBright, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  again: {
-    width: 322,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    paddingRight: 14,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  againMainWrap: { flex: 1, minWidth: 0 },
-  againMain: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  againCover: { width: 68, height: 68, borderRadius: 17, overflow: 'hidden' },
-  againName: { fontFamily: fonts.display, fontSize: 16, letterSpacing: -0.3, color: colors.ivory },
-  againSummary: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  againDate: { fontFamily: fonts.medium, fontSize: 12, color: colors.textFaint },
+  againPhoto: { aspectRatio: 1.42, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface },
+  againTop: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  againMore: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textMuted },
+  againName: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 17, letterSpacing: -0.4, color: colors.ivory },
+  againKitchen: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
+  // Sits on the photo's corner, as a button of its own.
   reorder: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     height: 38,
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     borderRadius: 19,
     backgroundColor: colors.ivory,
   },
-  reorderText: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: -0.1, color: colors.ink },
+  reorderText: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: -0.2, color: colors.ink },
   dish: {
     flexDirection: 'row',
     alignItems: 'center',

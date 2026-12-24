@@ -270,7 +270,7 @@ export default function Cart() {
                     </View>
                   )}
                   <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={styles.itemName} numberOfLines={2}>
+                    <Text style={styles.itemName} numberOfLines={3}>
                       {line.name}
                     </Text>
                     <Text style={styles.each}>{formatCents(line.priceCents * line.quantity)}</Text>

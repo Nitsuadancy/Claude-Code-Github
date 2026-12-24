@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AdminCard, AdminRow, AdminState, adminStyles } from '@/components/admin-ui';
+import { AdminBarRow, AdminRow, AdminState, AdminTile } from '@/components/admin-ui';
+import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
 import { usePullToRefresh } from '@/components/pull-to-refresh';
-import { Body, SectionTitle } from '@/components/ui';
+import { Body } from '@/components/ui';
 import { stateName } from '@/data/regions';
 import { isOverdue, waitingFor } from '@/lib/admin';
 import { loadDemand, loadHelpRequests, loadKitchensToReview, loadReports } from '@/lib/remote/admin';
@@ -12,7 +13,6 @@ import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
 import { lookupZip, placeLabel } from '@/lib/zips';
 import { useStore } from '@/state/store';
-import { spacing } from '@/theme';
 
 /** The Manna team's home: what's waiting, and where people want Manna next. */
 export default function TeamTools() {
@@ -44,71 +44,74 @@ export default function TeamTools() {
 
   const now = new Date();
   const overdueHelp = data?.help.filter((h) => isOverdue(h.createdAt, now)).length ?? 0;
+  const most = Math.max(1, ...(data?.demand.areas.map((a) => a.people) ?? []));
+  const mostKitchens = Math.max(1, ...(data?.demand.waitingKitchens.map((w) => w.kitchens) ?? []));
   return (
     <FormScreen title="Manna team" refreshControl={refresh}>
       <AdminState loading={loading} error={error} empty={false} emptyText="" />
       {data ? (
         <>
-          <View style={{ gap: spacing.sm }}>
-            <AdminRow
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <AdminTile
               icon="lifebuoy"
               title="Help requests"
               detail={overdueHelp ? `${overdueHelp} waiting more than a day` : 'Answer within a day'}
               count={data.help.length}
               onPress={() => router.push('/admin/help')}
             />
-            <AdminRow
+            <AdminTile
               icon="flag-outline"
-              title="Reported messages and reviews"
-              detail="Check within a day (App Store rule)"
+              title="Reports"
+              detail="Check within a day"
               count={data.reports.length}
               onPress={() => router.push('/admin/reports')}
             />
           </View>
 
-          <SectionTitle>Kitchens to review</SectionTitle>
-          {data.kitchens.length === 0 ? <Body muted>No kitchens waiting.</Body> : null}
-          {data.kitchens.map((k) => (
-            <AdminRow
-              key={k.id}
-              icon="chef-hat"
-              title={k.name || 'Unnamed kitchen'}
-              detail={`${k.chefName} · ${k.city}, ${k.state} · sent ${waitingFor(k.createdAt, now)}`}
-              onPress={() => router.push({ pathname: '/admin/kitchen/[id]', params: { id: k.id } })}
-            />
-          ))}
+          <FormSection title="Kitchens to review">
+            {data.kitchens.length === 0 ? <Body muted>No kitchens waiting.</Body> : null}
+            <View>
+              {data.kitchens.map((k) => (
+                <AdminRow
+                  key={k.id}
+                  title={k.name || 'Unnamed kitchen'}
+                  detail={`${k.chefName}, ${k.city}, ${k.state}. Sent ${waitingFor(k.createdAt, now)}`}
+                  onPress={() => router.push({ pathname: '/admin/kitchen/[id]', params: { id: k.id } })}
+                />
+              ))}
+            </View>
+          </FormSection>
 
-          <SectionTitle>Where people are waiting</SectionTitle>
-          <AdminCard>
-            {data.demand.areas.length === 0 ? <Text style={adminStyles.meta}>Nobody on a waitlist yet.</Text> : null}
-            {data.demand.areas.slice(0, 12).map((a) => {
-              const place = lookupZip(a.zip);
-              return (
-                <View key={a.zip} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={adminStyles.title}>{place ? `${placeLabel(place)} ${a.zip}` : a.zip}</Text>
-                  <Text style={adminStyles.meta}>
-                    {a.people} {a.people === 1 ? 'person' : 'people'}
-                  </Text>
-                </View>
-              );
-            })}
-          </AdminCard>
+          <FormSection title="Where people are waiting" note="ZIP codes with the most people asking for kitchens.">
+            {data.demand.areas.length === 0 ? <Body muted>Nobody on a waitlist yet.</Body> : null}
+            <View style={{ gap: 18 }}>
+              {data.demand.areas.slice(0, 12).map((a) => {
+                const place = lookupZip(a.zip);
+                return (
+                  <AdminBarRow
+                    key={a.zip}
+                    label={place ? `${placeLabel(place)} ${a.zip}` : a.zip}
+                    value={`${a.people} ${a.people === 1 ? 'person' : 'people'}`}
+                    share={a.people / most}
+                  />
+                );
+              })}
+            </View>
+          </FormSection>
 
           {data.demand.waitingKitchens.length ? (
-            <>
-              <SectionTitle>Cooks waiting for their state to launch</SectionTitle>
-              <AdminCard>
+            <FormSection title="Cooks waiting for their state" note="How to launch a state: docs/STATES.md.">
+              <View style={{ gap: 18 }}>
                 {data.demand.waitingKitchens.map((w) => (
-                  <View key={w.state} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={adminStyles.title}>{stateName(w.state)}</Text>
-                    <Text style={adminStyles.meta}>
-                      {w.kitchens} {w.kitchens === 1 ? 'kitchen' : 'kitchens'}
-                    </Text>
-                  </View>
+                  <AdminBarRow
+                    key={w.state}
+                    label={stateName(w.state)}
+                    value={`${w.kitchens} ${w.kitchens === 1 ? 'kitchen' : 'kitchens'}`}
+                    share={w.kitchens / mostKitchens}
+                  />
                 ))}
-                <Text style={adminStyles.meta}>Launching a state: see docs/STATES.md.</Text>
-              </AdminCard>
-            </>
+              </View>
+            </FormSection>
           ) : null}
         </>
       ) : null}

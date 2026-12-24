@@ -13,11 +13,11 @@ import { Glass } from './material';
 import { PressableScale, SpringIn } from './motion';
 import { RestaurantCover } from './restaurant-card';
 
-const LIVE_TITLE: Partial<Record<OrderStatus, string>> = {
-  placed: 'Waiting for the kitchen',
-  accepted: 'Order accepted',
-  preparing: 'In the kitchen now',
-  ready: 'Ready for pickup',
+/** What the kitchen is doing, after its name: "Susie's Sweets is baking it now". */
+const DOING: Partial<Record<OrderStatus, string>> = {
+  accepted: 'has your order',
+  preparing: 'is making it now',
+  ready: 'has it waiting for you',
 };
 
 /** How far along an order is, as a ring. */
@@ -46,17 +46,21 @@ function ProgressRing({ status }: { status: OrderStatus }) {
 
 /** The order on its way, floating above the tab bar while you browse. */
 export function LiveOrderBar({ order, restaurant }: { order: Order; restaurant?: Restaurant }) {
-  const when = order.status === 'ready'
-    ? 'Pick it up now'
-    : order.scheduledFor
-      ? formatPickup(order.scheduledFor, order.pickupBy, new Date())
-      : `Ready about ${formatClock(order.estimatedReadyAt)}`;
-  const title = LIVE_TITLE[order.status] ?? 'Your order';
+  // The time leads, since that's what people check; the kitchen's name can shorten if it must.
+  const title =
+    order.status === 'placed'
+      ? 'Waiting for the kitchen'
+      : order.status === 'ready'
+        ? 'Ready for pickup'
+        : order.scheduledFor
+          ? formatPickup(order.scheduledFor, order.pickupBy, new Date())
+          : `Ready about ${formatClock(order.estimatedReadyAt)}`;
+  const line = [order.restaurantName, DOING[order.status]].filter(Boolean).join(' ');
   return (
     <SpringIn from={0.94} style={styles.lift}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`${order.restaurantName}: ${title}. ${when}. Track your order`}
+        accessibilityLabel={`${title}. ${line}. Track your order`}
         onPress={() => router.push({ pathname: '/order/[id]', params: { id: order.id } })}>
         <Glass style={styles.bar} round={radius.lg} intensity={50}>
           {restaurant ? (
@@ -67,7 +71,7 @@ export function LiveOrderBar({ order, restaurant }: { order: Order; restaurant?:
               {title}
             </Text>
             <Text style={styles.line} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-              {order.restaurantName} · {when}
+              {line}
             </Text>
           </View>
           <ProgressRing status={order.status} />
@@ -112,7 +116,7 @@ const styles = StyleSheet.create({
   lift: { ...shadow, borderRadius: radius.lg },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 9, paddingRight: 14, overflow: 'hidden' },
   thumb: { width: 44, height: 44, borderRadius: 15, overflow: 'hidden' },
-  title: { fontFamily: fonts.semibold, fontSize: 15, letterSpacing: -0.2, color: colors.ivory },
+  title: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: -0.3, color: colors.ivory, fontVariant: ['tabular-nums'] },
   line: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   cart: {
     flexDirection: 'row',

@@ -51,7 +51,7 @@ export default function AboutYou() {
           ? 'Customers see your first name on your kitchen. We use your email for payouts and account updates.'
           : 'Kitchens see your first name and last initial on your orders. That’s all we need.'
       }
-      ambient="demo:cinnamon-rolls"
+      ambient="demo:night-cookies"
       onBack={() => {
         dispatch({ type: 'signOut' });
         resetTo('/login');

@@ -207,8 +207,8 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.display, fontSize: 19, letterSpacing: -0.5, color: colors.ivory },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   byline: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 1 },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, flexShrink: 1 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 3, marginTop: 1 },
+  meta: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
   rating: {
     flexDirection: 'row',
     alignItems: 'center',

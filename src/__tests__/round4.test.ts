@@ -192,7 +192,7 @@ describe('menu sections', () => {
 });
 
 describe('diet and allergy preferences', () => {
-  const cobbler = SAMPLE_RESTAURANTS.find((r) => r.id === 'sample_susies_sweets')!;
+  const susie = SAMPLE_RESTAURANTS.find((r) => r.id === 'sample_susies_sweets')!;
   const green = SAMPLE_RESTAURANTS.find((r) => r.id === 'sample_green_bowl')!;
   const granola = green.menu.find((m) => m.id === 'gb_granola')!; // vegan, dairy-free, contains tree nuts
 
@@ -213,8 +213,8 @@ describe('diet and allergy preferences', () => {
 
   it('finds kitchens with at least one dish that fits', () => {
     expect(kitchenFits(green, { dietary: ['vegan'], avoid: [] })).toBe(true);
-    expect(kitchenFits(cobbler, { dietary: ['vegan'], avoid: [] })).toBe(false);
-    expect(kitchenFits(cobbler, { dietary: [], avoid: ['peanuts'] })).toBe(true);
+    expect(kitchenFits(susie, { dietary: ['vegan'], avoid: [] })).toBe(false);
+    expect(kitchenFits(susie, { dietary: [], avoid: ['peanuts'] })).toBe(true);
   });
 });
 

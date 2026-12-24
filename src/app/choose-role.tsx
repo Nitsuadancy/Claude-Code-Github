@@ -19,19 +19,19 @@ const OPTIONS: { role: Choice; title: string; body: string; photo: string }[] = 
     role: 'foodie',
     title: 'Foodie',
     body: 'Order from home cooks in your neighborhood and pick up nearby.',
-    photo: 'demo:cinnamon-rolls',
+    photo: 'demo:cherry-pie',
   },
   {
     role: 'chef',
     title: 'Culinary Entrepreneur',
     body: 'Turn your kitchen into a storefront. Your menu, your hours, free to join.',
-    photo: 'demo:country-loaf',
+    photo: 'demo:bread-shelves',
   },
   {
     role: 'grower',
     title: 'Farmer or Artisan',
     body: 'Sell farm-direct to neighbors and home cooks. Manna Mart opens soon.',
-    photo: 'demo:apricot-jam',
+    photo: 'demo:peach-jam',
   },
 ];
 

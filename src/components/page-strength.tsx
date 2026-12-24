@@ -72,7 +72,7 @@ export function PageStrength({
 
 const styles = StyleSheet.create({
   card: { gap: 14, padding: 18, borderRadius: radius.lg, backgroundColor: colors.veil },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 12, rowGap: 2 },
   title: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5, color: colors.ivory },
   label: { fontFamily: fonts.semibold, fontSize: 15, color: colors.gold },
   bar: { flexDirection: 'row', gap: 5 },

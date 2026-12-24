@@ -33,7 +33,7 @@ export const COLLECTIONS: Collection[] = [
   {
     id: 'sweet-endings',
     title: 'Sweet Endings',
-    tagline: 'Cobblers, cookies and cakes from neighborhood bakers.',
+    tagline: 'Pies, cookies and cakes from neighborhood bakers.',
     icon: 'sweet',
     categories: ['bakery', 'sweet-tooth'],
   },

@@ -29,15 +29,16 @@ const page = (img, kicker, title) => `<html><head><style>
 @font-face { font-family: H; font-weight: 500; src: url('${font('500Medium')}'); }
 @font-face { font-family: H; font-weight: 600; src: url('${font('600SemiBold')}'); }
 * { margin: 0; box-sizing: border-box; }
-body { width: 1290px; height: 2796px; overflow: hidden; background: #0B0B0B; font-family: H; position: relative; }
-.glow { position: absolute; inset: 0; background: radial-gradient(1100px 700px at 50% 2300px, rgba(212,178,110,.16), transparent 70%); }
+body { width: 1290px; height: 2796px; overflow: hidden; background: #0A0908; font-family: H; position: relative; }
+.light { position: absolute; inset: -200px; background-size: cover; background-position: top; filter: blur(150px) saturate(1.25) brightness(.62); }
+.shade { position: absolute; inset: 0; background: linear-gradient(rgba(10,9,8,.42), rgba(10,9,8,.3) 45%, rgba(10,9,8,.82)); }
 .text { position: absolute; top: 210px; left: 110px; right: 110px; }
-.kicker { color: #D4B26E; font-weight: 500; font-size: 44px; letter-spacing: -0.5px; }
-h1 { color: #F7F4EE; font-weight: 600; font-size: 108px; line-height: 1.04; letter-spacing: -3.4px; margin-top: 26px; }
+.kicker { color: #E8CD92; font-weight: 600; font-size: 46px; letter-spacing: -0.5px; }
+h1 { color: #F7F4EE; font-weight: 600; font-size: 116px; line-height: 1.03; letter-spacing: -4.4px; margin-top: 26px; }
 .phone { position: absolute; left: 50%; top: 760px; width: 1030px; transform: translateX(-50%);
   border-radius: 92px; padding: 18px; background: #1F1F1E; box-shadow: 0 0 0 2px #3B3A37, 0 60px 160px rgba(0,0,0,.7); }
 .phone img { display: block; width: 100%; border-radius: 76px; }
-</style></head><body><div class="glow"></div>
+</style></head><body><div class="light" style="background-image:url('file://${img}')"></div><div class="shade"></div>
 <div class="text"><div class="kicker">${kicker}</div><h1>${title}</h1></div>
 <div class="phone"><img src="file://${img}"/></div></body></html>`;
 

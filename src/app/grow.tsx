@@ -59,9 +59,9 @@ export default function GrowWaitlist() {
       <Page
         title="You’re on the list"
         intro={`Thank you, ${joined.businessName}. We’ll reach out at ${joined.contact} before Manna Mart opens in ${LAUNCH_CITY}.`}
-        ambient="demo:apricot-jam"
+        ambient="demo:peach-jam"
         footer={<GoldButton title="Explore Manna as a Foodie" onPress={() => router.replace('/choose-role')} />}>
-        <Photo uri="demo:apricot-jam" size="full" style={styles.photo} />
+        <Photo uri="demo:peach-jam" size="full" style={styles.photo} />
       </Page>
     );
   }
@@ -70,10 +70,10 @@ export default function GrowWaitlist() {
     <Page
       title="Manna Mart is coming"
       intro="Farmers and artisans will sell straight to neighbors and to the home cooks who need their eggs, honey, fruit and flour."
-      ambient="demo:apricot-jam"
+      ambient="demo:peach-jam"
       contentStyle={{ gap: 26 }}
       footer={<GoldButton title="Join the waitlist" onPress={submit} />}>
-      <Photo uri="demo:apricot-jam" size="full" style={styles.photo} />
+      <Photo uri="demo:peach-jam" size="full" style={styles.photo} />
       <View style={{ gap: 14 }}>
         {PROMISES.map((p) => (
           <View key={p} style={styles.promise}>

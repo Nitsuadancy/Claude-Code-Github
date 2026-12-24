@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { AdminCard, AdminState, adminStyles } from '@/components/admin-ui';
 import { FormScreen } from '@/components/form-screen';
 import { usePullToRefresh } from '@/components/pull-to-refresh';
-import { Body, GoldButton } from '@/components/ui';
+import { GoldButton } from '@/components/ui';
 import { confirmAction, notify } from '@/lib/alert';
 import { isOverdue, waitingFor } from '@/lib/admin';
 import { dismissReports, loadReports, removeReported, type ReportedItem } from '@/lib/remote/admin';
@@ -36,22 +36,21 @@ export default function Reports() {
   };
 
   return (
-    <FormScreen title="Reports" refreshControl={refresh}>
-      <Body muted>
-        Remove what breaks the rules (abuse, threats, spam, a review of an order that didn’t happen). If it’s fine, clear
-        the report.
-      </Body>
+    <FormScreen
+      title="Reports"
+      intro="Remove what breaks the rules: abuse, threats, spam, or a review of an order that didn’t happen. If it’s fine, clear the report."
+      refreshControl={refresh}>
       <AdminState loading={loading} error={error} empty={!!data && data.length === 0} emptyText="Nothing reported." />
       {(data ?? []).map((item) => {
         const late = isOverdue(item.firstAt, now);
         return (
           <AdminCard key={`${item.type}-${item.targetId}`} urgent={late}>
             <Text style={[adminStyles.label, late && { color: colors.danger }]}>
-              {item.detail} · reported {item.count === 1 ? 'once' : `${item.count} times`} · {waitingFor(item.firstAt, now)}
+              {item.detail}, reported {item.count === 1 ? 'once' : `${item.count} times`}, {waitingFor(item.firstAt, now)}
             </Text>
             <Text style={adminStyles.quote}>“{item.text}”</Text>
             <Text style={adminStyles.meta}>By {item.author}</Text>
-            {item.reasons.length ? <Text style={adminStyles.meta}>Reasons: {item.reasons.join('; ')}</Text> : null}
+            {item.reasons.length ? <Text style={adminStyles.meta}>Reported for: {item.reasons.join('; ')}</Text> : null}
             <View style={adminStyles.actions}>
               <GoldButton title="Remove" onPress={() => act(item, true)} />
               <GoldButton title="It’s fine" variant="ghost" onPress={() => act(item, false)} />

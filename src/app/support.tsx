@@ -42,7 +42,7 @@ export default function Support() {
       ambient="demo:country-loaf"
       contentStyle={{ gap: 26 }}>
       <GoldButton
-        title={`Email ${LEGAL_CONTACT}`}
+        title={LEGAL_CONTACT}
         icon="email-outline"
         onPress={() => void Linking.openURL(`mailto:${LEGAL_CONTACT}`)}
       />

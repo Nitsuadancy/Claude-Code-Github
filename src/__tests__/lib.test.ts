@@ -154,7 +154,7 @@ describe('browse', () => {
   it('searches names, chefs and dishes', () => {
     const search = (query: string) =>
       browseRestaurants(SAMPLE_RESTAURANTS, { ...DEFAULT_FILTERS, query }, now).map((r) => r.name);
-    expect(search('polenta')).toEqual(['Cafe Parmesan']);
+    expect(search('lavender')).toEqual(['Cafe Parmesan']);
     expect(search('mrs. susie')).toEqual(['Susie’s Sweets']);
     expect(search('GIZZADA')).toEqual(['Blue Mountain Bakehouse']);
     expect(search('no such food')).toEqual([]);

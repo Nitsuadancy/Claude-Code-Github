@@ -27,14 +27,6 @@ export const NEIGHBORHOOD_CENTERS: Record<string, LatLng> = {
   'Winter Park': { lat: 28.6, lng: -81.339 },
 };
 
-/** A few lakes locals steer by, drawn softly for orientation. Approximate, like the rest of the map. */
-export const LANDMARK_LAKES: { name: string; center: LatLng; radiusKm: number }[] = [
-  { name: 'Lake Eola', center: { lat: 28.5432, lng: -81.3729 }, radiusKm: 0.22 },
-  { name: 'Lake Ivanhoe', center: { lat: 28.5622, lng: -81.3738 }, radiusKm: 0.45 },
-  { name: 'Lake Adair', center: { lat: 28.5604, lng: -81.3962 }, radiusKm: 0.3 },
-  { name: 'Lake Fairview', center: { lat: 28.5905, lng: -81.3905 }, radiusKm: 0.6 },
-];
-
 export function centerOf(neighborhood: string): LatLng | undefined {
   return NEIGHBORHOOD_CENTERS[neighborhood];
 }

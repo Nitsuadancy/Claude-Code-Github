@@ -13,7 +13,7 @@ import { Paper } from '@/components/material';
 import { Photo } from '@/components/photo';
 import { BackButton, Body, Heading, Screen } from '@/components/ui';
 import { accentColor } from '@/data/accents';
-import { dropItems, findDrop, formatDropDeadline, formatDropPickupShort } from '@/lib/drops';
+import { dropItems, dropPhoto, findDrop, formatDropDeadline, formatDropPickupShort } from '@/lib/drops';
 import { formatCents } from '@/lib/money';
 import { computeCartTotals } from '@/lib/pricing';
 import { clockRange } from '@/lib/schedule';
@@ -49,7 +49,7 @@ export default function DropScreen() {
   const accent = accentColor(restaurant.accent);
   const inThisCart = state.cart.restaurantId === restaurant.id && state.cart.dropId === drop.id;
   const totals = computeCartTotals(inThisCart ? state.cart : { restaurantId: null, lines: [] }, restaurant.menu);
-  const hero = items.find((m) => m.photoUri)?.photoUri ?? restaurant.coverUris[0];
+  const hero = dropPhoto(restaurant, drop);
 
   const tint = kitchenTint({ coverUris: hero ? [hero] : [], accent: restaurant.accent });
 

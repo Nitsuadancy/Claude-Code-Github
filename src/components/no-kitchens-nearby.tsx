@@ -30,13 +30,14 @@ export function NoKitchensNearby({
   state?: string;
   joined: boolean;
   onJoin: () => void;
-  onSeeOrlando: () => void;
+  /** Left out for people who are already there. */
+  onSeeOrlando?: () => void;
 }) {
   const open = isOpenState(state);
   const soon = isComingSoon(state);
   return (
     <View style={styles.wrap}>
-      <FoodFan photos={['demo:cinnamon-rolls', 'demo:country-loaf', 'demo:conchas']} size={120} />
+      <FoodFan photos={['demo:night-cookies', 'demo:cherry-pie', 'demo:country-loaf']} size={120} />
       <Text style={styles.title}>{area} is next</Text>
       <Text style={styles.body}>
         No kitchens near you yet. Manna is growing one home cook at a time.{' '}
@@ -86,10 +87,11 @@ export function NoKitchensNearby({
         <Pressable accessibilityRole="button" onPress={() => router.push('/location')} hitSlop={8}>
           <Text style={styles.link}>Change your area</Text>
         </Pressable>
-        <Text style={styles.dot}>·</Text>
-        <Pressable accessibilityRole="button" onPress={onSeeOrlando} hitSlop={8}>
-          <Text style={styles.link}>See Manna in Orlando</Text>
-        </Pressable>
+        {onSeeOrlando ? (
+          <Pressable accessibilityRole="button" onPress={onSeeOrlando} hitSlop={8}>
+            <Text style={styles.link}>See Manna in Orlando</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -136,7 +138,6 @@ const styles = StyleSheet.create({
   },
   inviteTitle: { fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.4, color: colors.ivory },
   inviteBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.textMuted },
-  links: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  links: { flexDirection: 'row', alignItems: 'center', gap: 26 },
   link: { fontFamily: fonts.semibold, fontSize: 16, color: colors.gold },
-  dot: { color: colors.textFaint },
 });

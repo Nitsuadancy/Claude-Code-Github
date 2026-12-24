@@ -384,7 +384,16 @@ export default function OrderTracking() {
         }}
       />
 
-      {celebrating ? <OrderCelebration chefName={chefName} onDone={endCelebration} /> : null}
+      {celebrating ? (
+        <OrderCelebration
+          chefName={chefName}
+          number={orderNumber(order.id)}
+          photoUri={dish ?? restaurant?.coverUris[0]}
+          pickupDate={order.scheduledFor ?? undefined}
+          now={now}
+          onDone={endCelebration}
+        />
+      ) : null}
     </View>
   );
 }

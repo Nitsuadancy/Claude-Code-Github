@@ -18,7 +18,7 @@ const NOW = new Date('2026-11-07T10:40:00-05:00');
   await page.evaluate((now) => {
     const t = (m) => new Date(now - m * 60000).toISOString();
     const menu = [
-      { id: 'pc', name: 'Peach Cobbler', description: 'Georgia peaches under a buttery biscuit crust.', priceCents: 2200, available: true, dietary: ['vegetarian'], allergens: ['gluten', 'dairy'], dailyLimit: 6, photoUri: 'demo:peach-cobbler', section: '' },
+      { id: 'pc', name: 'Sour Cherry Pie', description: 'Sour cherries in an all-butter crust.', priceCents: 2200, available: true, dietary: ['vegetarian'], allergens: ['gluten', 'dairy'], dailyLimit: 6, photoUri: 'demo:cherry-pie', section: '' },
       { id: 'pd', name: 'Earl Grey Pound Cake', description: 'One loaf, glazed with lemon.', priceCents: 1800, available: true, dietary: ['vegetarian'], allergens: ['gluten', 'dairy', 'eggs'], dailyLimit: 8, photoUri: 'demo:pound-cake', section: '', popular: true },
     ];
     const order = (id, name, lines, status, minsAgo, history) => {
@@ -26,7 +26,7 @@ const NOW = new Date('2026-11-07T10:40:00-05:00');
       const fee = Math.max(Math.round(sub * 0.1), 150);
       return { id, customerId: 'c-' + id, customerName: name, restaurantId: 'r1', restaurantName: 'Susie’s Sweets', lines, subtotalCents: sub, movementFeeCents: fee, kitchenFeeCents: Math.round(sub * 0.05), tipCents: Math.round(sub * 0.15), totalCents: sub + fee + Math.round(sub * 0.15), pickupAddress: '5 Willow Way, Orlando', status, statusHistory: history.map(([s, m]) => ({ status: s, at: t(m) })), chefNote: '', customerNote: '', createdAt: t(minsAgo), estimatedReadyAt: t(minsAgo - 35), scheduledFor: null };
     };
-    const pc = (q) => ({ itemId: 'pc', name: 'Peach Cobbler', priceCents: 2200, quantity: q });
+    const pc = (q) => ({ itemId: 'pc', name: 'Sour Cherry Pie', priceCents: 2200, quantity: q });
     const pd = (q) => ({ itemId: 'pd', name: 'Earl Grey Pound Cake', priceCents: 1800, quantity: q });
     const done = (m) => [['placed', m], ['accepted', m - 2], ['preparing', m - 5], ['ready', m - 30], ['completed', m - 45]];
     const orders = [
@@ -41,10 +41,10 @@ const NOW = new Date('2026-11-07T10:40:00-05:00');
     ];
     localStorage.setItem('manna/state/v1', JSON.stringify({
       hasSeenWelcome: true, hasSeenCoachMarks: true, pendingRole: 'chef',
-      user: { id: 'u1', name: 'Susie Mae', email: 's@example.com', phone: '+14075550100', role: 'chef', neighborhood: 'College Park' },
+      user: { id: 'u1', name: 'Susie Mae', email: 's@example.com', phone: '+14075550100', role: 'chef', neighborhood: 'College Park', zip: '32804' },
       restaurants: [{
         id: 'r1', ownerId: 'u1', name: 'Susie’s Sweets', chefName: 'Mrs. Susie', chefBio: 'Forty years of church bake sales, and every recipe came from my mother’s kitchen in Macon.',
-        verified: true, founding: true, prepMinutes: 35, cuisine: 'Bakery • Desserts', categories: ['bakery', 'sweet'], coverUris: ['demo:pound-cake'],
+        verified: true, founding: true, prepMinutes: 35, cuisine: 'Bakery • Desserts', categories: ['bakery', 'sweet'], coverUris: ['demo:cherry-pie', 'demo:pound-cake'],
         address: '5 Willow Way', city: 'Orlando', areaCode: '32804', neighborhood: 'College Park',
         workingDays: ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], openTime: '09:00', closeTime: '17:00',
         rating: 4.9, ratingCount: 152, hasOffer: false, createdAt: '2026-04-03T12:00:00.000Z', acceptingOrders: true,

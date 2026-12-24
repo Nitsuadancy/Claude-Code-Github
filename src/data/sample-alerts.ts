@@ -11,14 +11,14 @@ export function sampleAlerts(now: Date): KitchenAlert[] {
       id: 'sample_alert_susie',
       restaurantId: 'sample_susies_sweets',
       restaurantName: 'Susie’s Sweets',
-      text: 'Peach cobbler is back this week, and there are only 12. Order by Thursday for Saturday pickup.',
+      text: 'Sour cherry pie is back this week, and there are only 12. Order by Thursday for Saturday pickup.',
       at: ago(3),
     },
     {
       id: 'sample_alert_parmesan',
       restaurantId: 'sample_cafe_parmesan',
       restaurantName: 'Cafe Parmesan',
-      text: 'Lemon polenta cakes are cooling now. A few left for pickup this afternoon.',
+      text: 'Lemon lavender loaves are cooling now. A few left for pickup this afternoon.',
       at: ago(28),
     },
   ];

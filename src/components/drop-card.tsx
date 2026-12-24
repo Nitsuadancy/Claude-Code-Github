@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { countdownParts } from '@/lib/countdown';
-import { dropItems, formatDropPickup, formatDropPickupShort } from '@/lib/drops';
+import { dropPhoto, formatDropPickup, formatDropPickupShort } from '@/lib/drops';
 import { useNow } from '@/lib/use-now';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Drop, Restaurant } from '@/types';
@@ -47,8 +47,7 @@ export function DropCard({
   /** On the home screen the card names the kitchen too. */
   showKitchen?: boolean;
 }) {
-  const items = dropItems(restaurant.menu, drop);
-  const photo = items.find((m) => m.photoUri)?.photoUri ?? restaurant.coverUris[0];
+  const photo = dropPhoto(restaurant, drop);
   const open = new Date(drop.closesAt) > now;
   return (
     <PressableScale

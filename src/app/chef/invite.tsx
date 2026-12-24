@@ -1,4 +1,4 @@
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { FormSection } from '@/components/form-bits';
 import { FormScreen } from '@/components/form-screen';
@@ -22,6 +22,7 @@ import { colors, fonts } from '@/theme';
 export default function InviteCooks() {
   const restaurant = useMyRestaurant();
   const all = useAllRestaurants();
+  const { width } = useWindowDimensions();
   if (!restaurant) {
     return (
       <FormScreen title="Invite a cook">
@@ -54,7 +55,7 @@ export default function InviteCooks() {
         sections={[
           <View key="code" style={styles.code} accessible accessibilityLabel={`Your invite code: ${code.split('').join(' ')}`}>
             <Text style={styles.codeLabel}>Your invite code</Text>
-            <Text style={styles.codeText} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.codeText, width < 380 && { fontSize: 32 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>
               {code}
             </Text>
           </View>,

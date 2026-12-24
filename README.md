@@ -19,8 +19,8 @@ Read the full vision in [docs/BUSINESS_PLAN.md](docs/BUSINESS_PLAN.md).
 ## Status
 
 This is a **working prototype**. It started from the original UI/UX mockups and was
-redesigned around the Manna logo: black, ivory serif type and fine gold rays (see
-[docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)). Every screen runs end to end on
+redesigned around the food itself: warm black screens lit by each dish, glass controls,
+paper tickets and the logo's gold (see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)). Every screen runs end to end on
 iPhone, Android and the web. Out of the box it runs as a demo with data stored on
 the device. The real backend (Supabase and Stripe) is built and switches on when
 `.env` is filled in; see [docs/GO_LIVE.md](docs/GO_LIVE.md). The app includes:
@@ -94,16 +94,17 @@ Everything in the demo is stored in each visitor's own browser, so every person 
 ```
 src/
   app/                 Screens. Every file is a route (Expo Router).
-    welcome, choose-role, login, about-you
-    foodie/            Tabs: Delivery (home), Orders, Cart, Profile
-    restaurant/[id]    Restaurant page and menu
+    welcome, choose-role, location, login, about-you
+    foodie/            Tabs: Discover (home), Orders, Cart, Profile
+    restaurant/[id]    Kitchen page and menu
+    taste, map         Swipe through dishes; kitchens around you
     chef/setup/        Setup steps: information, documents, menu, preview
     chef/dashboard     Orders and kitchen management
-  components/          Shared UI: gold buttons, fields, tab bar, cards
+  components/          Shared UI: light, glass and paper surfaces, buttons, fields, cards
   lib/                 Business logic with no UI (pricing, hours, search, validation)
   state/               App state (reducer + on-device storage)
-  data/                Categories, cuisines and demo restaurants
-  theme/               Colors, fonts and spacing from the mockups
+  data/                Categories, cuisines and demo kitchens
+  theme/               Colors, fonts, spacing and corner sizes
 docs/                  Business plan, roadmap, architecture, company setup
 ```
 

@@ -1,12 +1,16 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Paper } from '@/components/material';
-import { Page } from '@/components/page';
+import { Page, PAGE_BAR } from '@/components/page';
+import { Photo } from '@/components/photo';
+import { Body, Heading } from '@/components/ui';
 import { completedSteps, currentStep, SETUP_STEPS, type SetupStep } from '@/lib/setup';
 import { useMyRestaurant } from '@/state/store';
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts, gutter, radius, spacing } from '@/theme';
 
 type SetupRoute =
   | '/chef/setup/information'
@@ -28,11 +32,28 @@ export default function SetupOverview() {
   const current = currentStep(restaurant);
   const completed = SETUP_STEPS.filter((s) => done[s.key]).length;
 
+  const insets = useSafeAreaInsets();
+  const title = restaurant?.name.trim() ? `Let’s open ${restaurant.name.trim()}` : 'Let’s set up your kitchen';
+  // Their own cover once they've added one; until then, shelves of someone's morning bake.
+  const cover = restaurant?.coverUris[0] ?? 'demo:bread-shelves';
+
   return (
     <Page
-      title={restaurant?.name.trim() ? `Let’s open ${restaurant.name.trim()}` : 'Let’s set up your kitchen'}
-      intro="Four steps. Your work saves as you go, so take your time and make it yours."
-      ambient={restaurant?.coverUris[0]}
+      title={title}
+      header={
+        <View style={[styles.hero, { marginTop: -(insets.top + PAGE_BAR + spacing.md), paddingTop: insets.top + 210 }]}>
+          <Photo uri={cover} size="full" style={StyleSheet.absoluteFill} />
+          <LinearGradient
+            colors={['rgba(10,9,8,0.4)', 'rgba(10,9,8,0)', 'rgba(10,9,8,0.72)', colors.bg]}
+            locations={[0, 0.3, 0.72, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <Heading size={40} style={{ letterSpacing: -1.6 }}>
+            {title}
+          </Heading>
+          <Body style={styles.intro}>Four steps. Your work saves as you go, so take your time and make it yours.</Body>
+        </View>
+      }
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/choose-role'))}
       contentStyle={{ gap: 26 }}>
       <Paper
@@ -89,6 +110,8 @@ export default function SetupOverview() {
 }
 
 const styles = StyleSheet.create({
+  hero: { marginHorizontal: -gutter, paddingHorizontal: gutter, gap: 8 },
+  intro: { fontSize: 17, lineHeight: 25, color: colors.text },
   top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   title: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.8, color: colors.ink },
   count: { fontFamily: fonts.semibold, fontSize: 16, color: colors.inkGold, fontVariant: ['tabular-nums'] },

@@ -130,7 +130,7 @@ export default function Login() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <View style={{ height: heroHeight }}>
-          <Photo uri={cook ? 'demo:country-loaf' : 'demo:cinnamon-rolls'} size="full" style={StyleSheet.absoluteFill} />
+          <Photo uri={cook ? 'demo:hands-dough' : 'demo:night-cookies'} size="full" style={StyleSheet.absoluteFill} />
           <LinearGradient
             colors={['rgba(10,9,8,0.45)', 'rgba(10,9,8,0.05)', 'rgba(10,9,8,0.55)', colors.bg]}
             locations={[0, 0.3, 0.7, 1]}

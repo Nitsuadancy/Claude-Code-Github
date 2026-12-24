@@ -1,81 +1,102 @@
 # Design System
 
-Manna should feel like an experience, not another food app: immersive, sleek and
-quiet. Full-screen photography carries the color; the interface stays out of the way.
+Manna should feel like an experience, not another food app: warm, immersive and
+quiet. The food lights every screen; the interface stays out of the way.
 The tokens live in `src/theme/index.ts`.
 
 ## Principles
 
-1. **Open on the food.** Home starts with full-screen featured kitchens that drift
-   slowly and swipe like stories. A kitchen opens on a full-height photo with its
-   name across it.
-2. **One typeface.** Hanken Grotesk, set large and tight for headlines. The serif
-   lives only in the MANNA wordmark.
-3. **Quiet luxury colors.** Neutral black, warm white type, champagne gold only for
-   the brand and a few highlights (signature dish, ratings, active states).
-4. **One primary action per screen.** A warm-white pill with black text. Secondary
-   actions are outlined pills or gold text.
-5. **Smooth surfaces, few lines.** Generous corners (10–24px), soft grey surfaces
-   instead of borders, frosted bars over photography.
-6. **No empty photos.** A kitchen without photos gets a quiet monogram seal.
+1. **Open on the food.** Photography leads every screen. A kitchen opens on a full-height
+   photo with its name across it, and home on a carousel of featured kitchens.
+2. **Three materials.** Everything is made of light, glass or paper (below). If a new
+   piece doesn't fit one of them, rethink it before adding a fourth.
+3. **One typeface.** Hanken Grotesk, set large and tight for headlines. The serif lives
+   only in the MANNA wordmark.
+4. **Quiet luxury colors.** Warm black, warm white type, champagne gold only for the brand,
+   live values and a few highlights.
+5. **One primary action per screen.** A warm-white pill with black text, held at the bottom
+   where a thumb reaches. Secondary actions are outlined pills or gold text.
+6. **No empty photos.** A kitchen without photos gets a quiet monogram.
+
+## Materials (`src/components/material.tsx`)
+
+- **Light** (`Ambient`): the page's own food, blurred into a warm glow behind the title. Each
+  screen is lit by what it's about: a dish, a kitchen, an order. On kitchen pages the
+  whole background takes a tint from the cover (`src/lib/tint.ts`).
+- **Glass** (`Glass`): controls that float over photos or scrolling content, such as the tab
+  bar, status pills and round buttons. Real Liquid Glass on iOS 26 and later, a blur on older
+  iPhones and the web, and a near-solid warm black on Android, where blurs are slow.
+- **Paper** (`Paper`): anything you'd hold, such as tickets, receipts, calendar pages, invite
+  codes, the passport and a note to a cook. Perforated between sections, dark ink on cream.
+  **A chosen option turns to paper** (dates, tabs, chips, plans), so "selected" always looks the same.
+
+Quiet groups sit on a `veil` (warm white at 7%), never in a bordered box. Words over a photo
+get a `TextShade` (`text-shade.tsx`) inside their own block, so they stay readable whatever the
+photo, phone or text size.
 
 ## Color
 
-| Token | Hex | Use |
+| Token | Value | Use |
 |---|---|---|
-| `bg` | `#0A0907` | Screen background (warm black) |
-| `surface` | `#14120E` | Cards, fields, sheets |
-| `surfaceRaised` | `#1D1A15` | Raised elements |
-| `border` / `borderStrong` | `#2E2A22` / `#4A4234` | Card and field outlines, rails |
-| `hairline` | gold at 28% | Fine gold outlines on featured cards and sheets |
-| `gold` | `#CDA558` | From the logo's rays: accents, prices, active states |
-| `goldDeep` | `#9C7A35` | Link underlines |
-| `ivory` | `#FFF5E0` | From the logo's lettering: headings |
-| `text` / `textMuted` / `textFaint` | `#F2E9D8` / `#A89E8C` / `#6F675A` | Body, secondary, placeholder |
-| `success` / `danger` | `#8FC38D` / `#E8826F` | Open / delivered; errors, decline |
+| `bg` | `#0A0908` | Screen background (warm black) |
+| `surface` / `surfaceRaised` | `#161412` / `#211E1B` | Sheets, fields, photo placeholders |
+| `veil` / `veilStrong` | warm white at 7% / 12% | Groups, chips, quiet buttons |
+| `glass` / `glassSolid` | warm black at 62% / 96% | Floating controls |
+| `border` / `borderStrong` / `hairline` | `#292521` / `#3E3933` / warm white at 10% | Fields, outlined buttons, dividers |
+| `paper` / `paperShade` | `#F6F0E4` / `#E9E0CF` | Tickets, chosen options |
+| `ink` / `inkMuted` / `inkGold` | `#1C1712` / `#6B6154` / `#8A6420` | Type on paper |
+| `gold` / `goldBright` / `goldDeep` | `#D4B26E` / `#E8CD92` / `#A88A4E` | Brand and links / live values / quiet marks |
+| `ivory` / `text` / `textMuted` / `textFaint` | `#F7F4EE` / `#ECE9E3` / `#A39D94` / `#777168` | Headings, body, secondary, placeholder |
+| `success` / `danger` | `#7FC79A` / `#F08A76` | Open, done / errors, decline |
 
-Contrast: ivory and gold on the background are both well above WCAG AA. On gold
-buttons, use `onGold` (`#140F06`) for text.
+On gold, use `onGold` (`#141109`) for text.
 
 ## Type
 
-| Role | Font | Example |
+| Role | Style | Example |
 |---|---|---|
-| Headlines | Hanken Grotesk SemiBold, tight tracking | Hero kitchen names, screen titles |
-| Names | Hanken Grotesk SemiBold 17–20px | Kitchen and dish names |
-| Body | Hanken Grotesk Regular / Medium | Descriptions, facts, fields |
-| Buttons | Hanken Grotesk SemiBold 16px, sentence case | "Place order · $16.79" |
+| Kitchen names on photos | SemiBold 40–56px, tracking about −3% | "Sunrise Bakehouse" |
+| Screen titles | SemiBold 34–40px, tracking about −3% | "Your order" |
+| Sections | SemiBold 24px | "Fresh today" |
+| Names | SemiBold 17–20px | Dishes, kitchens |
+| Body | Regular / Medium 15–17px | Descriptions, facts, fields |
+| Buttons | SemiBold 16px, sentence case | "Order for Sat, Nov 14 · $46.20" |
 | Wordmark | The MANNA logotype (image) | Masthead |
 
-## Components (`src/components/ui.tsx`)
+Watch for a single word left alone on the last line of a headline; break the line by hand.
 
-- `Logo`, `Wordmark`, `Rays`: brand assets cut from the logo (`assets/images/logo.png`, `wordmark.png`, `rays.png`). `Rays` sits faintly behind hero areas.
-- `Heading`, `Eyebrow`, `Body`, `SectionHeader`: the type scale. A section is a serif title; a quiet label only when it carries information.
-- `GoldButton`: `primary` (warm-white pill), `outline` and `ghost` variants.
-- `HeroCarousel` (`hero-carousel.tsx`): full-bleed featured kitchens with a slow drift; still when "reduce motion" is on.
-- `TextField`, `PickerField`: dark fields whose border turns gold on focus.
-- `Chip`, `Badge`, `Card`, `Divider`, `GoldRule`, `IconCircleButton`, `BackButton`.
-- `RestaurantCard` / `FeaturedCard` / `RestaurantCover` (`restaurant-card.tsx`): photo cards with a monogram fallback.
-- `MannaTabBar`: an edge-to-edge frosted bar; the current tab is bright, the rest recede.
-- `Ticket` (`ticket.tsx`): the order summary in the cart and on order tracking.
-- `OptionSheet`, `CoachMarks`, `OrderCard` (with a gold progress bar), `FormScreen`.
-- `ChefCard`, `ChefAvatar`, `VerifiedSeal` (`chef.tsx`): the chef's story as an italic pull quote, signed with their portrait. The gold seal appears only on verified kitchens.
-- `DishSheet`, `DietaryIcons`, `StockNote` (`dish.tsx`): dish details, dietary icons and "Only 3 left today".
-- `OrderCelebration`: the logo's rays burst open around a gold check when an order is placed.
-- `AnimatedLogo`: the welcome logo. The rays bloom outward, then turn once every 90 seconds. It holds still when "reduce motion" is on.
-- `CollectionCard` and `src/data/collections.ts`: editorial collections. Each is a rule over categories and dietary tags, so new kitchens join automatically.
+## Components
+
+- `Page` (`page.tsx`): the frame for most screens. Large title over the page's light, which
+  shrinks into a small bar on scroll, and an optional pinned footer. `FormScreen` is the same for forms.
+- `ui.tsx`: `Logo`, `Wordmark`, `Rays`, `Heading`, `Body`, `SectionHeader`, `GoldButton`
+  (`primary`, `outline`, `ghost`), `TextField`, `PickerField`, `Chip`, `Toggle`, `IconCircleButton`.
+- `HeroCarousel` (`hero-carousel.tsx`): featured kitchens with a slow drift; still when "reduce motion" is on.
+- `RestaurantCard` (`restaurant-card.tsx`): the cover with two dishes beside it, and who's cooking.
+- `menu-cards.tsx`: the signature dish, large; the rest in pairs or rows. `FactStrip` holds a kitchen's three facts.
+- `DateBlock` and `DateStrip` (`date-block.tsx`, `form-bits.tsx`): tear-off calendar pages, wherever a pickup day matters.
+- `Sheet` (`sheet.tsx`): every pop-up. A handle, a title, a close button and a pinned action.
+- `FoodFan` (`food-fan.tsx`): three photos fanned like prints, for empty screens and collections.
+- `LiveOrderBar` (`live-bar.tsx`): an active order above the tab bar. The time comes first.
+- `OrderCelebration` (`order-celebration.tsx`): the dish inside a gold sunburst, then the pickup
+  ticket slides up. It fades into tracking on its own, and a tap skips it.
+- `ChefCard`, `ChefAvatar`, `VerifiedSeal` (`chef.tsx`): the cook's story. The seal appears only on verified kitchens.
+- `DishSheet`, `DietaryIcons`, `StockNote` (`dish.tsx`): dish details, diet marks and "Only 3 left today".
+- `CollectionCard` and `src/data/collections.ts`: each collection is a rule over categories and
+  dietary tags, so new kitchens join automatically.
 - `RatingSummary`, `ReviewCard`, `RateOrderSheet` (`reviews.tsx`): reviews show only a first name and last initial.
+- `admin-ui.tsx`: the Manna team's screens, built from the same pieces.
 
 ## Accessibility
 
 - Text follows the phone's text-size setting. Headings are capped at 1.4×, labels at 1.3× and the tab bar at 1.2×, so layouts never break.
 - Every tappable element has a spoken label. Touch targets are at least 44pt.
 - Never put a button inside another button. Cards with secondary actions (favorite, reorder, add) keep those actions as siblings of the card's main button.
-- Gold `#CDA558` and ivory on the background both pass WCAG AA contrast.
+- Gold and ivory on the background, and all three inks on paper, pass WCAG AA contrast.
 
 ## Motion and touch
 
-- Keep motion slow and soft. The rays rotate over 24 seconds, and fades last 400–900ms.
+- Keep motion slow and soft. The logo's rays turn once every 90 seconds, and fades last 400–900ms.
 - Small springs answer a touch, and only a touch (`src/components/motion.tsx`):
   buttons sink while held (`usePressScale`), cards sink (`PressableScale`), the heart and the
   cart icon pop (`Pop`), and the "+" grows into the quantity stepper (`SpringIn`). Nothing
@@ -93,8 +114,8 @@ menu-style letter codes (V, VG, GF, DF, H), not pictograms.
 
 ## What keeps it from looking generated
 
-- **Photography leads, full-bleed.** No badges on photos; kitchens are introduced by their food.
-- **No luxury clichés.** No gold gradients or glows, no letter-spaced gold capitals, no ornate serifs in the interface, no icons in circles.
+- **Photography leads, full-bleed.** Kitchens are introduced by their food. A photo carries one small label at most.
+- **No luxury clichés.** No gold gradients, no letter-spaced gold capitals, no ornate serifs in the interface.
 - **Motion with purpose.** Slow drift on the hero, paging between kitchens, a celebration when an order is placed. Springs only answer a tap.
 - **Restraint.** Gold appears a few times per screen at most.
 
@@ -136,23 +157,23 @@ relearn the app. Cooks make their page their own with a few controlled choices:
   through `<Icon name=…>` as usual.
 - **Switches** use `Toggle` from `ui.tsx`, drawn the same on every platform: a gold track when on.
 - **Pickers** always end in a chevron; only time pickers show a clock.
-- **Photos** ship at 2100 × 1400 with a light grade (`assets/photos/CREDITS.md`), so full-screen
-  heroes stay sharp on a 3× phone.
+- **Demo photos** ship at 1800 × 1200 (tall ones 1200 × 1800) with one shared grade
+  (`assets/photos/CREDITS.md`), so they read as one shoot.
 
 ## Loading, empty and number details
 
 - **Photos** appear in one go, with no blur and no fade, so the app never looks like it's
   catching up. Use `<Photo uri=… size=… />` (`src/components/photo.tsx`) and pick the smallest
   size that's still sharp: `thumb` (480 × 320) for thumbnails and avatars, `card` (1200 × 800)
-  for cards and sheets, `full` (2100 × 1400) only for full-screen heroes. All sizes are baseline
+  for cards and sheets, `full` (1800 × 1200) only for full-screen heroes. All sizes are baseline
   JPEGs, which draw in one pass. Rebuild them with `scripts/photo-sizes.py`. Uploaded photos
   should be stored in the same three sizes.
-- **Empty screens** use `EmptyState` (`src/components/empty-state.tsx`): a small gold line
-  drawing (bag, ticket, bell, plate, review, oven), a plain title, one sentence on what will
-  appear, and at most one action. Draw new ones on the same 120 × 110 grid with a 2px stroke.
+- **Empty screens** use `EmptyState` (`src/components/empty-state.tsx`): fanned food photos or a
+  small gold line drawing, a plain title, one sentence on what will appear, and at most one
+  action. Draw new ones on the same 120 × 110 grid with a 2px stroke.
 - **Loading** uses `Skeleton` shapes that match the content coming in
-  (`src/components/skeleton.tsx`), never a lone spinner. Nothing loads over the network yet,
-  so they aren't shown today.
+  (`src/components/skeleton.tsx`), never a lone spinner. If kitchens can't load,
+  `CouldNotLoad` says so and offers "Try again". The demo has nothing to load, so neither shows there.
 - **Numbers** that change or line up (prices, totals, counts, stats) use tabular figures,
   `fontVariant: ['tabular-nums']`, so they don't shift as digits change.
 - **Lists** scroll to the top when you tap the tab you're already on. Orders and the cook
@@ -172,8 +193,8 @@ relearn the app. Cooks make their page their own with a few controlled choices:
   hours before a cutoff. Never red: it's a nudge, not an alarm.
 - **Intro video** (`src/components/intro-video.tsx`): plays muted on a loop, tap for sound;
   waits for a tap when Reduce Motion is on.
-- **Map** (`src/app/map.tsx`): drawn, not a tile map. Dot grid, mile rings, a few soft lakes,
-  gold dots per kitchen (hollow when it opens later), an ivory dot for you. Neighborhoods
+- **Map** (`src/app/map.tsx`): drawn, not a tile map. Mile rings around you, and each kitchen
+  is a round photo of its food with a green dot when it's taking orders. Neighborhoods
   only, never addresses.
 
 

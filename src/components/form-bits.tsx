@@ -1,9 +1,22 @@
-import type { ReactNode } from 'react';
-import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useRef } from 'react';
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
 import { capitalize, WEEKDAYS } from '@/lib/hours';
-import { colors, fonts, radius } from '@/theme';
+import { dayOf } from '@/lib/schedule';
+import { colors, fonts, gutter, radius } from '@/theme';
 import type { Weekday } from '@/types';
+
+import { DateBlock } from './date-block';
 
 import { Icon, type IconName } from './icon';
 import { Glass } from './material';
@@ -130,7 +143,51 @@ export function DayPicker({
   );
 }
 
+/** A calendar page plus the gap after it. */
+const DATE_STEP = 58 + 9;
+
+/** A strip of calendar pages to pick one day from; the chosen one is paper. */
+export function DateStrip({
+  dates,
+  value,
+  onChange,
+  now,
+}: {
+  /** "2026-11-26" */
+  dates: string[];
+  value: string;
+  onChange: (date: string) => void;
+  now: Date;
+}) {
+  const row = useRef<ScrollViewInstance>(null);
+  return (
+    <ScrollView
+      ref={row}
+      horizontal
+      // Opens on the chosen day, with a peek at the one before.
+      onLayout={() => row.current?.scrollTo({ x: Math.max(dates.indexOf(value) - 1, 0) * DATE_STEP, animated: false })}
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -gutter }}
+      contentContainerStyle={styles.dates}>
+      {dates.map((d) => {
+        const on = value === d;
+        return (
+          <Pressable
+            key={d}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(d)}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <DateBlock date={dayOf(d)} now={now} tone={on ? 'paper' : 'veil'} />
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
+  dates: { gap: 9, paddingHorizontal: gutter },
   sectionTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
   note: { fontSize: 15, lineHeight: 21 },
   upload: {

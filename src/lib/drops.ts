@@ -39,6 +39,12 @@ export function dropItems(menu: MenuItem[], drop: Drop): MenuItem[] {
   return menu.filter((m) => ids.has(m.id));
 }
 
+/** The photo that sells a drop: a dish made just for it, or any of its dishes, or the kitchen's cover. */
+export function dropPhoto(r: Pick<Restaurant, 'menu' | 'coverUris'>, drop: Drop): string | undefined {
+  const items = dropItems(r.menu, drop).filter((m) => m.photoUri);
+  return (items.find((m) => m.dropOnly) ?? items[0])?.photoUri ?? r.coverUris[0];
+}
+
 /** The everyday menu: everything except dishes sold only in drops. */
 export function everydayMenu(menu: MenuItem[]): MenuItem[] {
   return menu.filter((m) => !m.dropOnly);

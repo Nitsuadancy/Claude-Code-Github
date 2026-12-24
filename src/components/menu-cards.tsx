@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { DietProfile } from '@/lib/diet';
 import { stockLabel } from '@/lib/limits';
@@ -153,13 +153,14 @@ export interface KitchenFact {
 }
 
 export function FactStrip({ facts }: { facts: KitchenFact[] }) {
+  const { width } = useWindowDimensions();
   return (
     <View style={styles.strip}>
       {facts.map((f, i) => (
         <View key={f.label} style={[styles.fact, i > 0 && styles.factLine]} accessible accessibilityLabel={`${f.value}, ${f.label}`}>
           <View style={styles.factValueRow}>
             {f.star ? <Icon name="star" size={15} color={colors.gold} /> : null}
-            <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+            <Text style={[styles.factValue, width < 360 && { fontSize: 15 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
               {f.value}
             </Text>
           </View>

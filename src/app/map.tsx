@@ -3,9 +3,8 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Ellipse, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
-import { Icon } from '@/components/icon';
 import { Glass } from '@/components/material';
 import { PressableScale, Pulse, SpringIn } from '@/components/motion';
 import { CouldNotLoad } from '@/components/could-not-load';
@@ -13,11 +12,10 @@ import { Page } from '@/components/page';
 import { Skeleton } from '@/components/skeleton';
 import { RestaurantCover } from '@/components/restaurant-card';
 import { BackButton, GoldButton, Heading } from '@/components/ui';
-import { LANDMARK_LAKES, type LatLng, project, separate } from '@/lib/geo';
+import { type LatLng, project, separate } from '@/lib/geo';
 import * as haptics from '@/lib/haptics';
 import { driveBetween, nearbyKitchens, userPlace } from '@/lib/location';
-import { orderingLine } from '@/lib/ordering';
-import { canOrderFrom } from '@/lib/taste';
+import { orderingLine, takingOrders } from '@/lib/ordering';
 import { useAllRestaurants, useKitchenLoad, useViewer } from '@/state/store';
 import { colors, fonts, gutter, radius, shadow } from '@/theme';
 import type { Restaurant } from '@/types';
@@ -107,13 +105,6 @@ export default function KitchenMap() {
           </RadialGradient>
         </Defs>
         <Rect width={width} height={height} fill="url(#glow)" />
-        {pxPerKm > 0
-          ? LANDMARK_LAKES.map((lake) => {
-              const p = toScreen(lake.center);
-              const r = Math.max(5, lake.radiusKm * pxPerKm);
-              return <Ellipse key={lake.name} cx={p.x} cy={p.y} rx={r * 1.15} ry={r * 0.85} fill={LAKE} />;
-            })
-          : null}
         {mile > 14
           ? [1, 2, 3, 4, 5].map((n) => (
               <Circle key={n} cx={youAt.x} cy={youAt.y} r={mile * n} fill="none" stroke="rgba(247,244,238,0.1)" strokeWidth={1} />
@@ -142,7 +133,7 @@ export default function KitchenMap() {
             accessibilityLabel={`${r.name}, ${r.neighborhood}`}
             accessibilityState={{ selected: on }}
             onPress={() => (on ? open(r) : select(i))}
-            style={[styles.pin, { left: pins[i].x - size / 2, top: pins[i].y - size / 2, width: size, height: size, zIndex: on ? 5 : 2 }]}>
+            style={[styles.pin, { left: pins[i].x - size / 2, top: pins[i].y - size / 2, width: size, height: size, borderRadius: size / 2, zIndex: on ? 5 : 2 }]}>
             <SpringIn key={on ? 'on' : 'off'} from={on ? 0.75 : 1} style={{ flex: 1 }}>
               <RestaurantCover
                 restaurant={r}
@@ -151,7 +142,7 @@ export default function KitchenMap() {
                 size="thumb"
               />
             </SpringIn>
-            <View style={[styles.status, { backgroundColor: canOrderFrom(r, now) ? colors.success : colors.textFaint }]} />
+            <View style={[styles.status, { backgroundColor: takingOrders(r, now) ? colors.success : colors.textFaint }]} />
             {on ? (
               <View style={styles.areaWrap} pointerEvents="none">
                 <Text style={styles.area} numberOfLines={1} maxFontSizeMultiplier={1.2}>
@@ -207,7 +198,7 @@ export default function KitchenMap() {
                   {r.name}
                 </Text>
                 <Text
-                  style={[styles.line, canOrderFrom(r, now) && { color: colors.success }]}
+                  style={[styles.line, takingOrders(r, now) && { color: colors.success }]}
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}>
                   {orderingLine(r, now)}
@@ -216,7 +207,6 @@ export default function KitchenMap() {
                   {driveBetween(here, place)}
                 </Text>
               </View>
-              <Icon name="chevron-right" size={20} color={colors.textMuted} />
             </Glass>
           </PressableScale>
         )}
@@ -224,9 +214,6 @@ export default function KitchenMap() {
     </View>
   );
 }
-
-/** Lakes are a cool, quiet tint so the food stays the focus. */
-const LAKE = 'rgba(110, 150, 178, 0.2)';
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
